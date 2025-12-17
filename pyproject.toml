@@ -1,0 +1,27 @@
+[project]
+name = "volksbuch"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "delfanbaum" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "pypdf>=6.4.2",
+    "typer>=0.20.0",
+    "weasyprint>=67.0",
+]
+
+[project.scripts]
+volksbuch = "volksbuch:main"
+
+[build-system]
+requires = ["uv_build>=0.8.12,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "pytest-cov>=7.0.0",
+]
