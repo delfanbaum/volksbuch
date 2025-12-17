@@ -1,2 +1,7 @@
+import typer
+
+from volksbuch.cli import cli
+
+
 def main() -> None:
-    print("Hello from volksbuch!")
+    typer.run(cli)
