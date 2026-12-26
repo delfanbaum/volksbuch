@@ -8,6 +8,32 @@ According to [wikipedia](https://en.wikipedia.org/wiki/Chapbook):
 >
 >Chapbooks correspond to Portuguese Cordel literature, and to French bibliothèque bleue 'blue library' literature, because they were often wrapped in cheap blue paper that was usually reserved as a wrapping for sugar. Chapbooks are called Volksbuch 'people's book' in German, and as pliegos sueltos 'loose sheets' in Spanish, with the latter name referring to their method of assembly. Lubok books are the Russian equivalent.
 
+## Printing a chapbook
+
+```console
+$ volksbuch story.html -o story.pdf
+$ volksbuch story.html --format print -o story-print.pdf
+```
+
+The first is for reading on a screen. The second puts the same pages two to a
+side on US Letter paper, in the order that makes a book once it is folded:
+
+1. Print it two-sided, at actual size (100%), flipping on the long edge.
+2. Stack the sheets in the order they were printed, and fold the stack in half.
+3. Staple through the fold.
+
+**Print one sheet first.** In the print PDF, every second side is upside down.
+That is right for flipping on the long edge, which is the usual setting. If the two
+sides of your test sheet don't match, use `--flip short`, and choose the short edge
+when you print.
+
+### How long can it be?
+
+Four pages fit on a sheet, so the end is filled with blanks to make a multiple of
+four. We recommend 32 pages (8 sheets) or fewer. Past 40, the stack gets hard to
+fold and staple, and the inner pages stick out past the outer ones. Volksbuch will
+warn you, but it won't stop you.
+
 ## Previewing
 
 To see a chapbook as you work on its text or CSS:

@@ -245,3 +245,28 @@ def test_unwritable_output_is_an_error_without_a_traceback(tmp_path):
     result = run("-o", tmp_path / "no" / "book.pdf", stdin=book("<p>Text</p>"))
     assert result.returncode == 1
     assert b"Traceback" not in result.stderr
+
+
+def test_print_format(tmp_path):
+    result = run(EXAMPLE, "--format", "print", "-o", tmp_path)
+    assert result.returncode == 0
+    pdf = (tmp_path / f"{EXAMPLE.stem}-print.pdf").read_bytes()
+    assert sizes(pdf) == {(792, 612)}
+    assert len(read(pdf).pages) == 14
+    assert b"28 pages, on 7 sheets" in result.stderr
+    assert b"long edge" in result.stderr
+    assert b"upside down" in result.stderr
+    assert b"Warning" not in result.stderr
+
+
+@pytest.mark.parametrize(("pages", "warns"), [(40, False), (41, True)])
+def test_long_print_books_warn_but_still_work(pages, warns):
+    body = "<p style='break-after: page'>Text</p>" * (pages - 1) + "<p>End</p>"
+    options = ["--format", "print", "--flip", "short"]
+    result = run(*options, stdin=book(body))
+    assert result.returncode == 0
+    assert len(read(result.stdout).pages) == (22 if warns else 20)
+    assert (b"Warning" in result.stderr) == warns
+    assert (b"3 blank at the end" in result.stderr) == warns
+    assert b"short edge" in result.stderr
+    assert b"upside down" not in result.stderr

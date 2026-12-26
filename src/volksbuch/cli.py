@@ -1,12 +1,28 @@
+import io
 import logging
 import sys
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from pypdf import PdfReader
 
+from volksbuch.impose import (
+    MOST_PAGES,
+    PAGES_PER_SHEET,
+    Flip,
+    impose,
+    sheet_count,
+)
 from volksbuch.preview import serve
 from volksbuch.render import RenderError, render
+
+
+class Format(StrEnum):
+    READING = "reading"
+    PRINT = "print"
+
 
 CssOption = Annotated[
     list[Path] | None,
@@ -53,6 +69,19 @@ def build(
             "[default: stdout]",
         ),
     ] = None,
+    format: Annotated[
+        Format,
+        typer.Option(
+            help="reading: pages in order. "
+            "print: arranged to print, fold and staple.",
+        ),
+    ] = Format.READING,
+    flip: Annotated[
+        Flip,
+        typer.Option(
+            help="With --format print, the edge your printer flips on.",
+        ),
+    ] = Flip.LONG,
     css: CssOption = None,
     default_css: DefaultCssOption = True,
     base_dir: BaseDirOption = None,
@@ -70,13 +99,18 @@ def build(
     if output is not None and output.is_dir():
         if from_stdin:
             _fail(f"{output} is a directory. Name the PDF when piping.")
-        output = output / f"{source.stem}.pdf"
+        suffix = "-print" if format is Format.PRINT else ""
+        output = output / f"{source.stem}{suffix}.pdf"
 
     if base_dir is None:
         base_dir = Path() if from_stdin else source.parent
     try:
         data = sys.stdin.buffer.read() if from_stdin else source.read_bytes()
         pdf = render(data, base_dir, css or [], default_css)
+        if format is Format.PRINT:
+            pages = len(PdfReader(io.BytesIO(pdf)).pages)
+            pdf = impose(pdf, flip)
+            _explain_printing(pages, flip)
         if output is None:
             sys.stdout.buffer.write(pdf)
         else:
@@ -112,6 +146,26 @@ def preview(
         )
     except OSError as error:
         _fail(f"Can't use port {port}: {error.strerror}. Try --port 0.")
+
+
+def _explain_printing(pages: int, flip: Flip) -> None:
+    sheets = sheet_count(pages)
+    total = sheets * PAGES_PER_SHEET
+    blanks = f", {total - pages} blank at the end" if total > pages else ""
+    lines = [
+        f"{total} pages{blanks}, on {sheets} sheet{'s' * (sheets != 1)}.",
+        f"Print at actual size, two-sided, flipping on the {flip} edge.",
+    ]
+    if flip is Flip.LONG:
+        lines.append(
+            "Every second side is upside down on screen. That's intentional."
+        )
+    if total > MOST_PAGES:
+        lines.append(
+            f"Warning: past {MOST_PAGES} pages, a stapled book gets hard to "
+            "fold flat, and its inner pages stick out."
+        )
+    typer.echo("\n".join(lines), err=True)
 
 
 def _log_warnings() -> None:
