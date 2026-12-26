@@ -157,7 +157,8 @@ top of it, so it only needs to hold what you want to change. To start from
 nothing instead, add `--no-default-css`.
 
 The default style uses [EB Garamond](https://github.com/octaviopardo/EBGaramond12),
-which is included under the SIL Open Font License, not this project's MIT license.
+and [Inconsolata](https://github.com/googlefonts/Inconsolata) for code. Both are
+included under the SIL Open Font License, not this project's MIT license.
 You can print and sell books that use it.
 
 ### Poems

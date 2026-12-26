@@ -1,0 +1,119 @@
+= A Sampler: One of everything
+Volksbuch
+:doctype: book
+
+== Images
+
+An image can stand between two paragraphs, with a caption or without one.
+
+.The bear, who has been waiting
+image::a-visit-from-st-nicholas/images/img032.jpg[A bear in a red waistcoat, sitting on a drum]
+
+The text goes on after it, and the next image has no caption.
+
+image::a-visit-from-st-nicholas/images/img016.jpg[A sleigh and reindeer on a snowy roof]
+
+== Lists
+
+What to bring:
+
+* A lantern, and enough oil to last until morning, because nobody will be awake to lend you any
+* Bread
+** Rye, if there is any
+** Otherwise, whatever there is
+* A pencil
+
+What to do:
+
+. Fold the sheets.
+. Nest them, with the cover on the outside.
+.. Check the page numbers.
+.. Check them again.
+. Staple the fold.
+
+What things are called:
+
+Signature:: A group of sheets, folded together.
+Creep:: The way that inner pages stick out past the outer ones, which gets worse with each sheet you add.
+
+== Tables
+
+.Sheets and pages
+[cols="1,1,3"]
+|===
+|Sheets |Pages |Good for
+
+|1
+|4
+|A single poem
+
+|4
+|16
+|A short story, or a handful of poems
+
+|10
+|40
+|About as much as a stapler can manage.
+
+Try a long-reach one.
+|===
+
+== Notes and Asides
+
+NOTE: A short note, in a single paragraph.
+
+[WARNING]
+.Mind your fingers
+====
+A longer warning has a title.
+
+It also has a second paragraph.
+====
+
+.A Word on Paper
+****
+A sidebar is a small text of its own, set apart from the main one.
+
+Heavier paper makes a better cover.
+****
+
+.Folding
+====
+An example can have a title too.
+====
+
+[quote, Clement C. Moore, A Visit from St. Nicholas]
+____
+Not a creature was stirring, not even a mouse.
+____
+
+== Code
+
+Use `volksbuch` with a file.
+
+.Making a book
+[source,console]
+----
+$ volksbuch story.adoc --format print --size legal --flip short --output story-print.pdf
+$ open story-print.pdf
+----
+
+[source,python]
+----
+def sheets(pages):
+    """Four pages fit on each sheet."""
+    return -(-pages // 4)
+----
+
+....
+A literal block
+   keeps    its spaces.
+....
+
+== Small Things
+
+Text can be *bold*, _italic_, `monospaced`, H~2~O or E = mc^2^. A link has its address after it, like https://www.gutenberg.org/ebooks/17135[this one]. A note goes at the foot of the page.footnote:[Like this one.]
+
+'''
+
+That was a scene break.

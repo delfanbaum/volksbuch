@@ -6,6 +6,7 @@ from functools import cache
 from pathlib import Path
 
 from volksbuch.covers import CoverPage, make_front_cover, take_covers
+from volksbuch.links import mark_links
 from volksbuch.paper import Paper
 from volksbuch.verse import mark_up_verse
 
@@ -110,6 +111,7 @@ def render(
     base_url = base_dir.resolve().as_uri() + "/"
 
     def lay_out(document):
+        mark_links(document.etree_element)
         mark_up_verse(document.etree_element)
         return document.render(stylesheets=css, font_config=fonts)
 

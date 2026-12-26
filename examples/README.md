@@ -22,6 +22,12 @@ repo's MIT license either. They were taken from
 out the introduction, the small decorations and the illustrated capitals. The
 pictures are low resolution, so they will look a little soft in print.
 
+## A Sampler
+
+`sampler.adoc` and `sampler.md` have one of everything else: images, lists, tables,
+notes, code and so on. We use them to check the default style, and you can use them
+to try out your own.
+
 ## Making them
 
 ```console

@@ -70,6 +70,8 @@ class _Lines:
         for index, element in enumerate(self._open):
             attributes = {k: v for k, v in element.items() if k != "id"}
             copy = Element(element.tag, attributes)
+            # Show a link's address once, after its last line
+            element.attrib.pop("data-address", None)
             parent.append(copy)
             self._open[index] = parent = copy
 

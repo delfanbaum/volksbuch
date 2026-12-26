@@ -3,7 +3,8 @@
  * Volksbuch sets the page size. Everything else here can be changed by a
  * stylesheet given with --css, which is applied after this one. */
 
-/* Fonts: EB Garamond, under the SIL Open Font License (see OFL.txt) */
+/* Fonts: EB Garamond, and Inconsolata for code. Both are under the SIL Open Font
+ * License (see OFL.txt in their folders). */
 
 @font-face {
   font-family: "EB Garamond";
@@ -27,6 +28,17 @@
   font-style: italic;
   font-weight: bold;
   src: url(fonts/eb-garamond/EBGaramond-BoldItalic.ttf);
+}
+
+@font-face {
+  font-family: "Inconsolata";
+  src: url(fonts/inconsolata/Inconsolata-Regular.ttf);
+}
+
+@font-face {
+  font-family: "Inconsolata";
+  font-weight: bold;
+  src: url(fonts/inconsolata/Inconsolata-Bold.ttf);
 }
 
 html {
@@ -405,15 +417,161 @@ section p[data-type="attribution"] {
 /* ...but keep the first poem on the same page as an article's title */
 :where([data-type="article"] > header + section) { break-before: auto; }
 
-/* The title of a poem that isn't a section of its own */
+/* The title of an example, some code, or a poem that isn't a section */
 [data-type="example"] > h5 {
-  font-size: 1.2em;
+  font-style: italic;
+  margin-bottom: 0.5em;
   text-align: left;
 }
 
+[data-type="example"]:has([data-type="verse"]) > h5 {
+  font-size: 1.2em;
+  font-style: normal;
+  margin-bottom: 0.75em;
+}
+
+/* Lists */
+
 ol, ul { margin: 1em 0; padding-left: 1.6em; }
 
-a { color: inherit; text-decoration: none; }
+li > ol, li > ul { margin: 0; }
+
+li::marker { font-variant-numeric: oldstyle-nums; }
+
+dl { margin: 1em 0; }
+
+dt {
+  break-after: avoid;
+  font-style: italic;
+}
+
+dd { margin: 0 0 0.4em 1.4em; }
+
+/* Tables. The heading is repeated on each page of a long one. */
+
+table {
+  border-bottom: 0.5pt solid;
+  border-collapse: collapse;
+  border-top: 0.5pt solid;
+  font-size: 0.9em;
+  font-variant-numeric: lining-nums tabular-nums;
+  margin: 1.3em auto;
+}
+
+caption {
+  break-after: avoid;
+  font-style: italic;
+  margin-bottom: 0.5em;
+}
+
+thead { border-bottom: 0.5pt solid; }
+
+tr { break-inside: avoid; }
+
+th, td {
+  padding: 0.25em 0.6em;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-weight: normal;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.05em;
+  vertical-align: bottom;
+}
+
+section :is(th, td) p { text-align: inherit; }
+
+:is(th, td) p + p {
+  margin-top: 0.4em;
+  text-indent: 0;
+}
+
+/* Notes and warnings. To change a label: --label: "Remember: " */
+
+[data-type="note"] { --label: "Note: "; }
+[data-type="tip"] { --label: "Tip: "; }
+[data-type="important"] { --label: "Important: "; }
+[data-type="warning"] { --label: "Warning: "; }
+[data-type="caution"] { --label: "Caution: "; }
+
+:is(
+  [data-type="note"],
+  [data-type="tip"],
+  [data-type="important"],
+  [data-type="warning"],
+  [data-type="caution"]
+) {
+  margin: 1em 1.4em;
+}
+
+:is(
+  [data-type="note"],
+  [data-type="tip"],
+  [data-type="important"],
+  [data-type="warning"],
+  [data-type="caution"]
+) > :first-child::before {
+  content: var(--label);
+  font-variant-caps: small-caps;
+  letter-spacing: 0.05em;
+}
+
+/* Sidebars */
+
+[data-type="sidebar"] {
+  border: 0.5pt solid;
+  box-decoration-break: clone;
+  margin: 1.3em 0;
+  padding: 0.8em 1em;
+}
+
+[data-type="sidebar"] > :first-child { margin-top: 0; }
+
+/* Code. Lines that are too long for the page are wrapped. */
+
+pre, code, kbd, samp {
+  font-family: "Inconsolata", monospace;
+  font-size: 0.88em; /* so its letters are as tall as the text's */
+  font-variant-numeric: normal;
+  hyphens: none;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  line-height: 1.35;
+  margin: 1em 0;
+  tab-size: 4;
+  white-space: pre-wrap;
+}
+
+pre code { font-size: 1em; }
+
+/* Small things */
+
+a {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+/* Print a link's address after it: this text (https://example.com). Volksbuch
+ * adds data-address, which is empty if the text is already the address. To leave
+ * addresses out: a::after { content: none !important } */
+a[data-address]:not([data-address=""])::after {
+  content: " (" attr(data-address) ")";
+  hyphens: none;
+}
+
+a[data-address=""] { hyphens: none; }
+
+/* Don't let these push lines apart */
+sub, sup {
+  font-size: 0.7em;
+  font-variant-numeric: lining-nums;
+  line-height: 0;
+}
 
 img {
   max-height: 6.2in;
