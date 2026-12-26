@@ -5,6 +5,8 @@ import sys
 from functools import cache
 from pathlib import Path
 
+from volksbuch.verse import mark_up_verse
+
 # The folded size of a US Letter sheet
 PAGE_WIDTH = "5.5in"
 PAGE_HEIGHT = "8.5in"
@@ -59,9 +61,9 @@ def render(
     )
 
     base_url = base_dir.resolve().as_uri() + "/"
-    return weasyprint.HTML(string=html, base_url=base_url).write_pdf(
-        stylesheets=css, font_config=fonts
-    )
+    document = weasyprint.HTML(string=html, base_url=base_url)
+    mark_up_verse(document.etree_element)
+    return document.write_pdf(stylesheets=css, font_config=fonts)
 
 
 @cache

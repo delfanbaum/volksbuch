@@ -1,4 +1,4 @@
-/* Volksbuch default style: a quiet, classic paperback, for prose.
+/* Volksbuch default style: a quiet, classic paperback.
  *
  * Volksbuch sets the page size. Everything else here can be changed by a
  * stylesheet given with --css, which is applied after this one. */
@@ -254,11 +254,80 @@ section p[data-type="attribution"] {
   text-indent: 0;
 }
 
+/* Poems: <pre data-type="verse">. Volksbuch wraps each stanza and line. */
+
+[data-type="verse"] {
+  font: inherit;
+  margin: 1em 0;
+  white-space: normal;
+}
+
+[data-type="stanza"] {
+  break-inside: avoid;
+  display: block;
+}
+
+/* Let a stanza of 20 lines or more run on to the next page, but not leave a
+ * single line behind */
+[data-type="stanza"]:has(> [data-type="line"]:nth-child(20)) {
+  break-inside: auto;
+}
+
+[data-type="line"]:first-child,
+[data-type="line"]:nth-last-child(2) { break-after: avoid; }
+
+[data-type="stanza"] + [data-type="stanza"] { margin-top: 1.3em; }
+
+/* Indent the rest of a line that is too long for the page */
+[data-type="line"] {
+  display: block;
+  hyphens: none;
+  padding-left: 2.5em;
+  text-align: left;
+  text-indent: -2.5em;
+  white-space: pre-wrap;
+}
+
+/* Start each poem on a new page, if it is a top-level section. The :where()
+ * lets a simple rule override this:
+ * [data-type="sect1"] { break-before: auto } */
+:where(
+  body > [data-type="sect1"]:has(
+    > h1 + [data-type="verse"],
+    h1 + blockquote > [data-type="verse"]
+  )
+) {
+  break-before: page;
+}
+
+/* The title of a poem that isn't a section of its own */
+[data-type="example"] > h5 {
+  font-size: 1.2em;
+  text-align: left;
+}
+
 ol, ul { margin: 1em 0; padding-left: 1.6em; }
 
 a { color: inherit; text-decoration: none; }
 
-img { max-width: 100%; }
+img {
+  max-height: 6.2in;
+  max-width: 100%;
+}
+
+figure {
+  break-inside: avoid;
+  margin: 1.3em 0;
+  text-align: center;
+}
+
+figcaption {
+  font-size: 0.85em;
+  font-style: italic;
+  margin-top: 0.5em;
+}
+
+figcaption:empty { display: none; }
 
 [data-type="footnote"] {
   float: footnote;

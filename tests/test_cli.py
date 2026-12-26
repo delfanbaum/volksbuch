@@ -137,6 +137,42 @@ def test_the_default_style_uses_its_own_fonts_and_can_be_turned_off():
     assert not any("EB-Garamond" in name for name in fonts("--no-default-css"))
 
 
+def test_a_poem_keeps_its_lines_with_or_without_the_default_style():
+    poem = book("<pre data-type='verse'>one\ntwo\n\nthree</pre>")
+    for options in [], ["--no-default-css"]:
+        page = read(run(*options, stdin=poem).stdout).pages[0].extract_text()
+        lines = [line.strip() for line in page.splitlines() if line.strip()]
+        assert lines[:3] == ["one", "two", "three"]
+
+
+def test_each_poem_starts_a_page_unless_overridden(tmp_path):
+    def section(title, content):
+        return f"<section data-type='sect1'><h1>{title}</h1>{content}</section>"
+
+    verse = "<pre data-type='verse'>line</pre>"
+    document = book(
+        section("A", verse)
+        + section("B", f"<blockquote>{verse}<p>By</p></blockquote>")
+        + section("C", "<p>Prose</p>")
+        + section("D", "<p>More prose</p>")
+    )
+    assert len(texts(run(stdin=document).stdout)) == 2
+    css = tmp_path / "flow.css"
+    css.write_text('[data-type="sect1"] { break-before: auto }')
+    assert len(texts(run("--css", css, stdin=document).stdout)) == 1
+
+
+def test_a_stanza_moves_to_the_next_page_unless_it_is_very_long():
+    def pages(lines):
+        verse = "\n".join(f"L{number}." for number in range(lines))
+        space = "<div style='height: 5in'></div>"
+        poem = f"{space}<pre data-type='verse'>{verse}</pre>"
+        return texts(run(stdin=book(poem)).stdout)
+
+    assert "L0." not in pages(14)[0]
+    assert "L0.L1." in pages(40)[0]
+
+
 def test_css_can_load_a_font_file(tmp_path):
     font = FontBuilder(1000)
     font.setupGlyphOrder([".notdef", "x"])

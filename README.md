@@ -24,13 +24,37 @@ to those, save the document or one of the `--css` files.
 
 ## Styles
 
-Volksbuch has a default style for prose. A file given with `--css` is applied on
+Volksbuch has a default style for prose and poetry. A file given with `--css` is applied on
 top of it, so it only needs to hold what you want to change. To start from
 nothing instead, add `--no-default-css`.
 
 The default style uses [EB Garamond](https://github.com/octaviopardo/EBGaramond12),
 which is included under the SIL Open Font License, not this project's MIT license.
 You can print and sell books that use it.
+
+### Poems
+
+Mark up a poem as `asciidocr` does, with one line of text for each line of verse
+and a blank line between stanzas:
+
+```html
+<pre data-type="verse">I celebrate myself, and sing myself,
+And what I assume you shall assume,
+
+    Spaces at the start of a line are kept.</pre>
+```
+
+Lines that are too long for the page wrap with an indent, and stanzas are kept
+together unless they are 20 lines or longer. A top-level section that opens with a
+poem starts a new page; to let poems follow one another instead, add this to your
+CSS:
+
+```css
+[data-type="sect1"] { break-before: auto }
+```
+
+To style stanzas and lines in your own CSS, use
+`[data-type="stanza"]` and `[data-type="line"]`, which Volksbuch adds for you.
 
 ## Development
 
