@@ -16,6 +16,13 @@ CssOption = Annotated[
         dir_okay=False,
     ),
 ]
+DefaultCssOption = Annotated[
+    bool,
+    typer.Option(
+        "--default-css/--no-default-css",
+        help="Start from the default style.",
+    ),
+]
 BaseDirOption = Annotated[
     Path | None,
     typer.Option(
@@ -47,6 +54,7 @@ def build(
         ),
     ] = None,
     css: CssOption = None,
+    default_css: DefaultCssOption = True,
     base_dir: BaseDirOption = None,
 ) -> None:
     """Turn an HTMLBook document into a chapbook PDF."""
@@ -68,7 +76,7 @@ def build(
         base_dir = Path() if from_stdin else source.parent
     try:
         data = sys.stdin.buffer.read() if from_stdin else source.read_bytes()
-        pdf = render(data, base_dir, css or [])
+        pdf = render(data, base_dir, css or [], default_css)
         if output is None:
             sys.stdout.buffer.write(pdf)
         else:
@@ -83,6 +91,7 @@ def preview(
         typer.Argument(help="HTMLBook file.", exists=True, dir_okay=False),
     ],
     css: CssOption = None,
+    default_css: DefaultCssOption = True,
     base_dir: BaseDirOption = None,
     port: Annotated[
         int, typer.Option(help="Port to use; 0 picks a free one.")
@@ -93,7 +102,14 @@ def preview(
 ) -> None:
     """Show the chapbook in a browser, updating it as you edit."""
     try:
-        serve(source, css or [], base_dir or source.parent, port, open_browser)
+        serve(
+            source,
+            css or [],
+            default_css,
+            base_dir or source.parent,
+            port,
+            open_browser,
+        )
     except OSError as error:
         _fail(f"Can't use port {port}: {error.strerror}. Try --port 0.")
 

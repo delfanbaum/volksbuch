@@ -3,7 +3,6 @@
 import os
 import sys
 from functools import cache
-from importlib import resources
 from pathlib import Path
 
 # The folded size of a US Letter sheet
@@ -18,18 +17,23 @@ WeasyPrint could not load Pango, the text layout library it needs.
   Other systems:  https://doc.courtbouillon.org/weasyprint/stable/first_steps.html"""
 
 
-DEFAULT_CSS = resources.files("volksbuch") / "styles" / "default.css"
+DEFAULT_CSS = Path(__file__).parent / "styles" / "default.css"
 
 
 class RenderError(Exception):
     """A problem to report to the user without a traceback."""
 
 
-def render(source: bytes, base_dir: Path, stylesheets: list[Path]) -> bytes:
+def render(
+    source: bytes,
+    base_dir: Path,
+    stylesheets: list[Path],
+    default_css: bool = True,
+) -> bytes:
     """Return a PDF of an HTMLBook document.
 
     Relative URLs in the document are resolved from `base_dir`. `stylesheets`
-    are applied in order, after the default style.
+    are applied in order, after the default style unless `default_css` is false.
     """
     if not source.strip():
         raise RenderError("The input is empty.")
@@ -39,9 +43,14 @@ def render(source: bytes, base_dir: Path, stylesheets: list[Path]) -> bytes:
         raise RenderError(f"The input is not valid UTF-8: {error}") from error
 
     weasyprint = _load_weasyprint()
-    css = [weasyprint.CSS(string=DEFAULT_CSS.read_text(encoding="utf-8"))]
-    for path in stylesheets:
-        css.append(weasyprint.CSS(filename=path))
+    from weasyprint.text.fonts import FontConfiguration
+
+    # Shared, or fonts loaded by @font-face are not found
+    fonts = FontConfiguration()
+    css = [
+        weasyprint.CSS(filename=path, font_config=fonts)
+        for path in [DEFAULT_CSS] * default_css + stylesheets
+    ]
     # Last, so that the page always fits the paper
     css.append(
         weasyprint.CSS(
@@ -51,7 +60,7 @@ def render(source: bytes, base_dir: Path, stylesheets: list[Path]) -> bytes:
 
     base_url = base_dir.resolve().as_uri() + "/"
     return weasyprint.HTML(string=html, base_url=base_url).write_pdf(
-        stylesheets=css
+        stylesheets=css, font_config=fonts
     )
 
 

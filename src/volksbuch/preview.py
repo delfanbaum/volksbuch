@@ -22,9 +22,16 @@ IMAGE_SCALE = 2.5  # 180 dpi
 class Preview:
     """The latest rendering of a book, shared between threads."""
 
-    def __init__(self, source: Path, css: list[Path], base_dir: Path):
+    def __init__(
+        self,
+        source: Path,
+        css: list[Path],
+        default_css: bool,
+        base_dir: Path,
+    ):
         self.source = source
         self.css = css
+        self.default_css = default_css
         self.base_dir = base_dir
         self.changed = threading.Condition()
         # From the clock, so that a page left open notices a restart
@@ -38,7 +45,12 @@ class Preview:
         pdf = None
         with _Warnings() as warnings:
             try:
-                data = render(self.source.read_bytes(), self.base_dir, self.css)
+                data = render(
+                    self.source.read_bytes(),
+                    self.base_dir,
+                    self.css,
+                    self.default_css,
+                )
                 with self._pdf_lock:
                     pdf = pypdfium2.PdfDocument(data)
                 messages = warnings.messages
@@ -103,12 +115,13 @@ class Preview:
 def serve(
     source: Path,
     css: list[Path],
+    default_css: bool,
     base_dir: Path,
     port: int,
     open_browser: bool,
 ) -> None:
     """Serve a preview to this computer only, until interrupted."""
-    preview = Preview(source, css, base_dir)
+    preview = Preview(source, css, default_css, base_dir)
 
     class Handler(_Handler):
         pass

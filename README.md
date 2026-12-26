@@ -22,6 +22,16 @@ or a file given with `--css`.
 It does not watch images, or CSS that is loaded with `@import`. To pick up changes
 to those, save the document or one of the `--css` files.
 
+## Styles
+
+Volksbuch has a default style for prose. A file given with `--css` is applied on
+top of it, so it only needs to hold what you want to change. To start from
+nothing instead, add `--no-default-css`.
+
+The default style uses [EB Garamond](https://github.com/octaviopardo/EBGaramond12),
+which is included under the SIL Open Font License, not this project's MIT license.
+You can print and sell books that use it.
+
 ## Development
 
 ```console

@@ -1,91 +1,275 @@
-/* Volksbuch default style: basic prose. The page size is set by volksbuch. */
+/* Volksbuch default style: a quiet, classic paperback, for prose.
+ *
+ * Volksbuch sets the page size. Everything else here can be changed by a
+ * stylesheet given with --css, which is applied after this one. */
+
+/* Fonts: EB Garamond, under the SIL Open Font License (see OFL.txt) */
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url(fonts/eb-garamond/EBGaramond-Regular.ttf);
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: italic;
+  src: url(fonts/eb-garamond/EBGaramond-Italic.ttf);
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-weight: bold;
+  src: url(fonts/eb-garamond/EBGaramond-Bold.ttf);
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-style: italic;
+  font-weight: bold;
+  src: url(fonts/eb-garamond/EBGaramond-BoldItalic.ttf);
+}
+
+html {
+  font-family: "EB Garamond", serif;
+  font-size: 11.5pt;
+  font-variant-numeric: oldstyle-nums;
+  line-height: 1.3;
+}
+
+body { margin: 0; }
+
+/* Pages: page numbers at the foot; author and chapter at the head */
 
 @page {
-  margin: 0.75in 0.625in;
+  margin: 0.8in 0.65in 0.75in; /* top, sides, bottom */
+  font-family: "EB Garamond", serif;
+  font-size: 10pt;
+  font-variant-numeric: oldstyle-nums;
 
-  @bottom-center {
-    content: counter(page);
-    font: 9pt "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  @bottom-center { content: counter(page); }
+
+  @footnote {
+    border-top: 0.5pt solid;
+    margin-top: 1em;
+    padding-top: 0.5em;
   }
 }
 
-@page :blank {
-  @bottom-center { content: none; }
+/* A wider margin at the fold. To change the side margins, set them for :left
+ * and :right, because those rules win over a plain @page. */
+@page :left {
+  margin-left: 0.55in;
+  margin-right: 0.75in;
+}
+
+@page :right {
+  margin-left: 0.75in;
+  margin-right: 0.55in;
+}
+
+@page chapter:left {
+  @top-center {
+    content: string(author);
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+  }
+}
+
+@page chapter:right {
+  @top-center {
+    content: string(chapter);
+    font-style: italic;
+  }
+}
+
+/* No running head where a chapter starts */
+@page :nth(1 of chapter) {
+  @top-center { content: none; }
 }
 
 @page front-matter {
   @bottom-center { content: none; }
 }
 
-html {
-  font: 10.5pt/1.4 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+@page :blank {
+  @top-center { content: none; }
+  @bottom-center { content: none; }
 }
 
-body { margin: 0; }
-
-/* Sections */
+/* Front matter */
 
 [data-type="titlepage"],
-[data-type="copyright-page"] {
+[data-type="copyright-page"],
+[data-type="dedication"],
+[data-type="toc"] {
   break-before: page;
   page: front-matter;
 }
 
 [data-type="titlepage"] {
-  padding-top: 2in;
+  padding-top: 1.75in;
   text-align: center;
 }
 
-[data-type="copyright-page"] { font-size: 9pt; }
+[data-type="titlepage"] h1 {
+  font-size: 2.2em;
+  margin: 0 0 1em;
+}
 
-[data-type="chapter"] { break-before: page; }
+[data-type="titlepage"] p { text-indent: 0; }
+
+[data-type="titlepage"] [data-type="subtitle"] {
+  font-size: 1.2em;
+  font-style: italic;
+  margin: -0.4em 0 1.6em;
+}
+
+[data-type="titlepage"] [data-type="author"] {
+  font-variant-caps: all-small-caps;
+  font-size: 1.2em;
+  letter-spacing: 0.08em;
+  string-set: author content(text);
+}
+
+[data-type="copyright-page"] { font-size: 0.85em; }
+
+[data-type="copyright-page"] p {
+  margin-bottom: 0.75em;
+  text-indent: 0;
+}
+
+[data-type="dedication"] {
+  font-style: italic;
+  padding-top: 1.75in;
+  text-align: center;
+}
+
+[data-type="toc"] > h1 {
+  font-size: 1.7em;
+  margin: 0.6in 0 1.4em;
+}
+
+[data-type="toc"] ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-type="toc"] ol ol { padding-left: 1.5em; }
+
+[data-type="toc"] a::after {
+  content: leader(" . ") target-counter(attr(href), page);
+}
+
+/* Chapters, and the sections that are laid out like them */
+
+[data-type="chapter"],
+[data-type="foreword"],
+[data-type="introduction"],
+[data-type="preface"],
+[data-type="afterword"],
+[data-type="appendix"],
+[data-type="acknowledgments"],
+[data-type="colophon"] {
+  break-before: page;
+  page: chapter;
+}
+
+section > h1 { string-set: chapter content(text); }
+[data-type^="sect"] > h1 { string-set: none; }
 
 /* Headings */
 
 h1, h2, h3, h4, h5, h6 {
   break-after: avoid;
   font-size: 1em;
+  font-weight: normal;
   hyphens: none;
   line-height: 1.2;
   margin: 1.5em 0 0.75em;
-}
-
-[data-type="titlepage"] h1 { font-size: 2em; }
-
-[data-type="chapter"] > h1 {
-  font-size: 1.5em;
-  margin: 0.5in 0 1.5em;
   text-align: center;
 }
 
-[data-type="sect1"] > h1 { text-align: center; }
+section > h1 {
+  font-size: 1.7em;
+  margin: 0.6in 0 1.4em;
+}
+
+[data-type="sect1"] > h1 {
+  font-size: 1em;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.08em;
+  margin: 1.75em 0 0.9em;
+}
+
+[data-type="sect2"] > h1,
+[data-type="sect3"] > h1 {
+  font-size: 1em;
+  font-style: italic;
+  margin: 1.5em 0 0.75em;
+}
 
 /* Prose */
 
 p {
+  hyphenate-limit-chars: 6 3 3;
   margin: 0;
   orphans: 2;
   widows: 2;
 }
 
-[data-type="chapter"] p {
+section p {
   hyphens: auto;
   text-align: justify;
 }
 
-p + p { text-indent: 1.5em; }
-
 [data-type="titlepage"] p,
-[data-type="copyright-page"] p {
-  margin-bottom: 0.75em;
+[data-type="dedication"] p { hyphens: none; text-align: center; }
+
+/* Indent a paragraph only when it follows another */
+p + p { text-indent: 1.4em; }
+
+/* A scene break */
+hr {
+  border: none;
+  break-after: avoid;
+  color: inherit;
+  margin: 1em 0;
+  text-align: center;
+}
+
+hr::before { content: "*\2003*\2003*"; }
+
+blockquote { margin: 1em 1.4em; }
+
+[data-type="epigraph"] {
+  font-style: italic;
+  margin: 0 1.4em 2em;
+}
+
+section p[data-type="attribution"] {
+  font-style: normal;
+  margin-top: 0.5em;
+  text-align: right;
   text-indent: 0;
 }
 
-blockquote { margin: 1em 1.5em; }
+ol, ul { margin: 1em 0; padding-left: 1.6em; }
+
+a { color: inherit; text-decoration: none; }
 
 img { max-width: 100%; }
 
 [data-type="footnote"] {
   float: footnote;
-  font-size: 8.5pt;
+  font-size: 0.8rem;
+  font-style: normal;
+  line-height: 1.25;
+}
+
+::footnote-call {
+  font-size: 0.7em;
+  font-variant-numeric: lining-nums;
+  line-height: 0;
+  vertical-align: super;
 }

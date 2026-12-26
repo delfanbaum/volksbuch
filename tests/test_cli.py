@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from fontTools.fontBuilder import FontBuilder
+from fontTools.ttLib.tables._g_l_y_f import Glyph
 from pypdf import PdfReader
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
@@ -98,6 +100,62 @@ def test_user_css_is_layered_in_order_over_the_default(tmp_path):
     assert texts(result.stdout) == ["TextFIRST"]
     result = run("--css", first, "--css", second, stdin=document)
     assert texts(result.stdout) == ["TextSECOND"]
+
+
+def test_running_heads_skip_the_first_page_of_each_chapter():
+    title = "<h1>Book</h1><p data-type='author'>Ann</p>"
+    text = "<p>Text</p><div style='break-before: page'>More</div>"
+    chapter = "<section data-type='chapter'><h1>{0}</h1>" + text * 2
+    pdf = run(
+        stdin=book(
+            f"<section data-type='titlepage'>{title}</section>"
+            f"{chapter.format('One')}</section>"
+            f"{chapter.format('Two')}</section>"
+        )
+    ).stdout
+    pages = texts(pdf)
+    assert len(pages) == 7
+    assert pages[0] == "BookAnn"
+    assert "Ann" not in pages[1] and pages[1].endswith("2")
+    assert "One" in pages[2]
+    assert "Ann" in pages[3]
+    assert pages[4].count("Two") == 1
+    assert "Ann" in pages[5]
+    assert "Two" in pages[6]
+
+
+def test_the_default_style_uses_its_own_fonts_and_can_be_turned_off():
+    def fonts(*options):
+        result = run(*options, stdin=book("<p>Text</p>"))
+        assert result.stderr == b""
+        assert sizes(result.stdout) == {HALF_LETTER}
+        resources = read(result.stdout).pages[0]["/Resources"]
+        values = resources["/Font"].values()
+        return [font.get_object()["/BaseFont"] for font in values]
+
+    assert all("EB-Garamond" in name for name in fonts())
+    assert not any("EB-Garamond" in name for name in fonts("--no-default-css"))
+
+
+def test_css_can_load_a_font_file(tmp_path):
+    font = FontBuilder(1000)
+    font.setupGlyphOrder([".notdef", "x"])
+    font.setupCharacterMap({ord("x"): "x"})
+    font.setupGlyf({name: Glyph() for name in (".notdef", "x")})
+    font.setupHorizontalMetrics({".notdef": (500, 0), "x": (500, 0)})
+    font.setupHorizontalHeader(ascent=800, descent=-200)
+    font.setupNameTable({"familyName": "Handmade", "styleName": "Regular"})
+    font.setupOS2()
+    font.setupPost()
+    font.save(tmp_path / "handmade.ttf")
+    css = tmp_path / "font.css"
+    css.write_text(
+        "@font-face { font-family: Mine; src: url(handmade.ttf) }"
+        "p { font-family: Mine }"
+    )
+    result = run("--css", css, stdin=book("<p>x</p>"))
+    fonts = read(result.stdout).pages[0]["/Resources"]["/Font"].values()
+    assert any("Mine" in font.get_object()["/BaseFont"] for font in fonts)
 
 
 @pytest.mark.parametrize("where", ["document", "stylesheet"])
