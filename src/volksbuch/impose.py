@@ -87,7 +87,7 @@ def impose(
         preferences.duplex = "/DuplexFlipShortEdge"
 
     # Merging leaves behind unused copies of each page's contents
-    writer.compress_identical_objects(remove_orphans=True)
+    writer.compress_identical_objects()
     output = io.BytesIO()
     writer.write(output)
     return output.getvalue()

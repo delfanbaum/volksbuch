@@ -4,15 +4,15 @@ requires-python = ">=3.13"
 
 [[package]]
 name = "asciidocr"
-version = "0.4.0"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/50/70/cb803775627fe75ccf5e6ce81b66c684c06338d07acf3b78ad35e456d96c/asciidocr-0.4.0.tar.gz", hash = "sha256:86118a65d5abb9568d4e3fb291e1944602c6c60361d26ad389a30de5c39ae885", size = 312625, upload-time = "2026-12-11T17:34:57.744Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a5/a3/e2002814be3ce00a2b2b6655d65c0fd9b72d964239498deb1ecdffaef378/asciidocr-0.5.1.tar.gz", hash = "sha256:27b4bce34f1651a0b8872d5b5b20247f3df887e7344ca2be12bc4c74a1452a3a", size = 344297, upload-time = "2026-12-26T16:21:09.984Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/02/98/c77fa90d98f17ab96517f0dee783edb39694f934073a46fd114a38bdcfdf/asciidocr-0.4.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:246ddb6b723f9bd3af136fa3541bc19790736d3b4c90c96f510c7a328ac4830b", size = 3126644, upload-time = "2026-12-11T17:34:49.576Z" },
-    { url = "https://files.pythonhosted.org/packages/24/c5/d5b5bc4a63a20f254054fbefe0901495c7cb2669962da883028e5949e93b/asciidocr-0.4.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:46ebdd48958d8b70b9a13b458a2078d5cd69d5b33a0d77077f75eeea513e80c2", size = 3114773, upload-time = "2026-12-11T17:34:51.53Z" },
-    { url = "https://files.pythonhosted.org/packages/1e/80/dd67f8ae0008e35d322807d660ea3592101b838c5deef8020ce976a12908/asciidocr-0.4.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2a7f11116d27dc281e59c991b0f1a3a7085e8d3339c0c389eb8ec7414d51fce6", size = 4238562, upload-time = "2026-12-11T17:34:53.28Z" },
-    { url = "https://files.pythonhosted.org/packages/2e/25/829731308be1adc9a4b696adf37e7d70fd0b283b2e1e29b7507986e14433/asciidocr-0.4.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e47a96163519ada628d06e05d007a96e13427b03dd58db541f450900346fe810", size = 4414311, upload-time = "2026-12-11T17:34:54.85Z" },
-    { url = "https://files.pythonhosted.org/packages/e4/48/30a808834b44f6eb43b7fa193f0eb3ce0bc97b48b44ab587786c46450d74/asciidocr-0.4.0-cp310-abi3-win_amd64.whl", hash = "sha256:f9724fc4fbd604a8db33bd0987584d10aa53454ba2ea177cacfc8ce7809dc9de", size = 2987764, upload-time = "2026-12-11T17:34:56.263Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/b7/44d5a2d17e4f30cc94079cc9ef4da0908f7b252480310bcb1eb5bc166b46/asciidocr-0.5.1-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:2dd8b34fe463c1544c842b0836569e2a47c87b45e91728f8b32be2da9f1b62d4", size = 3227662, upload-time = "2026-12-26T16:21:01.397Z" },
+    { url = "https://files.pythonhosted.org/packages/32/73/67ad8203314fb44d8e4f31c576bd688d545d810c8f149dac28d01b67a3c1/asciidocr-0.5.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:d094b416d5d67d3e2f7dfed783fef6daa44d4683bcc7f6730a81294ee7fb1ffa", size = 3213969, upload-time = "2026-12-26T16:21:03.141Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/5c/78df5ee7be8d18829273bec2b570f2d712e9084ee915888a62729bfecee4/asciidocr-0.5.1-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:cb3d566432bfd7be29174db5c50cebf6285bb602775208fc2c9ccba78b641707", size = 4312336, upload-time = "2026-12-26T16:21:04.773Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/a0/1f186e818a49aec456769616150ef4eede973ad8e87282db5bfa3d3693cb/asciidocr-0.5.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:1149c155cb23eae716ebd706aa744cc42bd37052cdc1e47610b915cb549f9c01", size = 4510906, upload-time = "2026-12-26T16:21:06.329Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/9d/0db94aa22932869b7a69b00a3e639c5f65c30bcd0b96700c5f71b58ea382/asciidocr-0.5.1-cp310-abi3-win_amd64.whl", hash = "sha256:2dc40a217d484e928f7ffa1e917063abb72526274330c1082262929c861bd791", size = 3088234, upload-time = "2026-12-26T16:21:08.302Z" },
 ]
 
 [[package]]
@@ -640,7 +640,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "asciidocr", specifier = ">=0.4.0" },
+    { name = "asciidocr", specifier = ">=0.5.1,<0.6" },
     { name = "markdown-it-py", specifier = ">=4.0.0" },
     { name = "mdit-py-plugins", specifier = ">=0.8.0" },
     { name = "pypdf", specifier = ">=6.4.2" },

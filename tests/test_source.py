@@ -6,6 +6,7 @@ from test_cli import EXAMPLES, run, texts
 from volksbuch.source import (
     SourceError,
     SourceFormat,
+    _contents,
     _name_chapters,
     read_source,
 )
@@ -73,6 +74,17 @@ def test_poems_in_an_article_start_pages_except_the_first():
 def test_making_a_default_cover(header):
     pages = adoc(header + "Text", "--make-default-cover")
     assert pages[:2] == ["TitleSubAnnA", ""]
+
+
+@pytest.mark.parametrize("tag", ["<body>", '<body data-type="book">'])
+def test_the_body_can_have_attributes(tag):
+    html = f"<html><head></head>{tag}\n<p>Text</p>\n</body></html>"
+    assert _contents(html, "body") == "<p>Text</p>"
+
+
+def test_table_cells_can_have_paragraphs():
+    html = convert("|===\n|One\n\nTwo |B\n|===")
+    assert re.search(r"<td><p>One</p><p>Two\s*</p></td>", html)
 
 
 def test_chapters_that_asciidocr_names_itself_are_left_alone():

@@ -65,10 +65,10 @@ def _read_asciidoc(text: str, base_dir: Path) -> Source:
     tree = document.to_dict()
     attributes = tree.get("attributes", {})
     header = tree.get("header", {})
-    title = _between(html, "<title>", "</title>")
+    title = _contents(html, "title")
     return Source(
         _build(
-            _between(html, "<body>", "</body>"),
+            _contents(html, "body"),
             title=title,
             authors=[
                 author["fullname"] for author in header.get("authors", [])
@@ -179,5 +179,7 @@ def _list_names(names: list[str]) -> str:
     return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-def _between(text: str, start: str, end: str) -> str:
-    return text.partition(start)[2].rpartition(end)[0].strip()
+def _contents(html: str, tag: str) -> str:
+    """Return what is inside an element that occurs once, like <body>."""
+    match = re.search(rf"<{tag}\b[^>]*>(.*)</{tag}>", html, re.DOTALL)
+    return match[1].strip() if match else ""
