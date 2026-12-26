@@ -2,6 +2,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 from contextlib import contextmanager
 
@@ -9,6 +10,7 @@ import pytest
 
 from volksbuch.paper import Paper
 from volksbuch.preview import Preview
+from volksbuch.source import SourceFormat
 
 PAGE = "<section data-type='chapter'><h1>{0}</h1></section>"
 
@@ -22,7 +24,8 @@ def files(tmp_path):
 
 
 def make_preview(source, css, paper=Paper.LETTER):
-    return Preview(source, [css], True, False, paper, source.parent)
+    format = SourceFormat.of(source)
+    return Preview(source, format, [css], True, False, paper, source.parent)
 
 
 @contextmanager
@@ -109,3 +112,15 @@ def test_the_browser_is_told_the_shape_of_the_page(files):
     preview = make_preview(*files, Paper.LEGAL)
     preview.update()
     assert preview.state()["shape"] == pytest.approx(7 / 8.5)
+
+
+def test_saving_an_included_file_updates_the_browser(files, tmp_path):
+    source, included = tmp_path / "book.adoc", tmp_path / "part.adoc"
+    source.write_text("include::part.adoc[]")
+    included.write_text("One")
+    with events(source, files[1]) as (_, states):
+        assert next(state for state in states if state["pages"])["pages"] == 1
+        time.sleep(1)  # for the preview to start watching the include
+        included.write_text("One\n\n<<<\n\nTwo")
+        state = next(states)
+        assert (state["pages"], state["messages"]) == (2, [])

@@ -14,7 +14,7 @@ def make_book(tmp_path, pages: int) -> bytes:
         f"<h1 style='break-before: page'>{number}</h1><p>Page {number}</p>"
         for number in range(1, pages + 1)
     )
-    return render(f"<title>Test</title>{body}".encode(), tmp_path, []).pdf()
+    return render(f"<title>Test</title>{body}", tmp_path, []).pdf()
 
 
 def images(pdf: bytes) -> list:
@@ -88,7 +88,7 @@ def test_the_wrong_flip_is_noticed(tmp_path):
 
 def test_the_print_pdf_is_not_bloated(tmp_path):
     text = "<p>Some words to fill the page with.</p>" * 400
-    reading = render(text.encode(), tmp_path, []).pdf()
+    reading = render(text, tmp_path, []).pdf()
     assert len(impose(reading, Flip.LONG)) < 1.5 * len(reading)
 
 

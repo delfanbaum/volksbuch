@@ -219,6 +219,47 @@ img:is(.front-cover, [data-type="cover"], .back-cover) {
   content: leader(" . ") target-counter(attr(href), page);
 }
 
+/* An article: a title above the text, instead of a title page. Volksbuch makes
+ * these from AsciiDoc. */
+
+[data-type="article"] { page: chapter; }
+
+[data-type="article"] > header {
+  margin: 0.6in 0 2em;
+  text-align: center;
+}
+
+[data-type="article"] > header h1 {
+  font-size: 1.7em;
+  margin: 0 0 0.6em;
+  string-set: chapter content(text);
+}
+
+[data-type="article"] > header p { text-indent: 0; }
+
+[data-type="article"] > header [data-type="subtitle"] {
+  font-style: italic;
+  margin-bottom: 0.6em;
+}
+
+[data-type="article"] > header [data-type="author"] {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  string-set: author content(text);
+}
+
+/* Parts, which hold chapters */
+
+[data-type="part"] {
+  break-before: page;
+  page: front-matter;
+}
+
+[data-type="part"] > h1 {
+  font-size: 2em;
+  margin-top: 1.75in;
+}
+
 /* Chapters, and the sections that are laid out like them */
 
 [data-type="chapter"],
@@ -357,6 +398,9 @@ section p[data-type="attribution"] {
 ) {
   break-before: page;
 }
+
+/* ...but keep the first poem on the same page as an article's title */
+:where([data-type="article"] > header + section) { break-before: auto; }
 
 /* The title of a poem that isn't a section of its own */
 [data-type="example"] > h5 {

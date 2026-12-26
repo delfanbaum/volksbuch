@@ -15,9 +15,13 @@ import pypdfium2
 
 from volksbuch.paper import Paper
 from volksbuch.render import RenderError, render
+from volksbuch.source import SourceError, SourceFormat, read_source
 
 POLL_SECONDS = 0.2
 IMAGE_SCALE = 2.5  # 180 dpi
+
+# The libraries whose warnings are about the user's files
+LOGGERS = ["asciidocr", "weasyprint"]
 
 
 class Preview:
@@ -26,6 +30,7 @@ class Preview:
     def __init__(
         self,
         source: Path,
+        source_format: SourceFormat,
         css: list[Path],
         default_css: bool,
         make_cover: bool,
@@ -33,6 +38,8 @@ class Preview:
         base_dir: Path,
     ):
         self.source = source
+        self.source_format = source_format
+        self.included_files: list[Path] = []
         self.css = css
         self.default_css = default_css
         self.make_cover = make_cover
@@ -50,8 +57,12 @@ class Preview:
         pdf = None
         with _Warnings() as warnings:
             try:
+                document = read_source(
+                    self.source.read_bytes(), self.source_format, self.base_dir
+                )
+                self.included_files = document.included_files
                 book = render(
-                    self.source.read_bytes(),
+                    document.html,
                     self.base_dir,
                     self.css,
                     self.default_css,
@@ -61,7 +72,7 @@ class Preview:
                 with self._pdf_lock:
                     pdf = pypdfium2.PdfDocument(book.pdf())
                 messages = warnings.messages
-            except (RenderError, OSError) as error:
+            except (SourceError, RenderError, OSError) as error:
                 messages = [f"Error: {error}"]
             except Exception as error:  # WeasyPrint can fail on odd CSS
                 messages = [f"Error: {type(error).__name__}: {error}"]
@@ -82,7 +93,11 @@ class Preview:
         while True:
             time.sleep(POLL_SECONDS)
             now = self._stamps()
-            if now == seen:
+            # Files that were not watched before, such as includes, are not news
+            if all(
+                seen.get(path, stamp) == stamp for path, stamp in now.items()
+            ):
+                seen = now
                 continue
             # Wait for the editor to finish saving
             while True:
@@ -117,13 +132,19 @@ class Preview:
         image.save(buffer, "PNG", compress_level=1)
         return buffer.getvalue()
 
-    def _stamps(self) -> list[tuple[int, int] | None]:
-        files = (self.source, *self.css, *self.paper.default_styles)
-        return [_stamp(path) for path in files]
+    def _stamps(self) -> dict[Path, tuple[int, int] | None]:
+        files = (
+            self.source,
+            *self.included_files,
+            *self.css,
+            *self.paper.default_styles,
+        )
+        return {path: _stamp(path) for path in files}
 
 
 def serve(
     source: Path,
+    source_format: SourceFormat,
     css: list[Path],
     default_css: bool,
     make_cover: bool,
@@ -133,7 +154,9 @@ def serve(
     open_browser: bool,
 ) -> None:
     """Serve a preview to this computer only, until interrupted."""
-    preview = Preview(source, css, default_css, make_cover, paper, base_dir)
+    preview = Preview(
+        source, source_format, css, default_css, make_cover, paper, base_dir
+    )
 
     class Handler(_Handler):
         pass
@@ -206,7 +229,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 class _Warnings(logging.Handler):
-    """Collect WeasyPrint's warnings, such as CSS it doesn't understand."""
+    """Collect warnings, such as CSS that WeasyPrint doesn't understand."""
 
     def __init__(self):
         super().__init__(logging.WARNING)
@@ -216,11 +239,13 @@ class _Warnings(logging.Handler):
         self.messages.append(f"{record.levelname}: {record.getMessage()}")
 
     def __enter__(self):
-        logging.getLogger("weasyprint").addHandler(self)
+        for name in LOGGERS:
+            logging.getLogger(name).addHandler(self)
         return self
 
     def __exit__(self, *exc) -> None:
-        logging.getLogger("weasyprint").removeHandler(self)
+        for name in LOGGERS:
+            logging.getLogger(name).removeHandler(self)
 
 
 def _stamp(path) -> tuple[int, int] | None:

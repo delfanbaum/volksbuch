@@ -14,7 +14,7 @@ their header, license and formatting removed. Thanks to their volunteers.
 
 `a-visit-from-st-nicholas/` is the poem by Clement C. Moore, with the pictures
 that Jessie Willcox Smith made for the 1912 edition. We use it to test poetry and
-images.
+images. It is there twice, as HTMLBook and as AsciiDoc.
 
 Both are in the public domain in the US and the UK, so they are not covered by this
 repo's MIT license either. They were taken from

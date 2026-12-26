@@ -15,8 +15,9 @@ from volksbuch.impose import (
     sheet_count,
 )
 from volksbuch.paper import Paper
-from volksbuch.preview import serve
+from volksbuch.preview import LOGGERS, serve
 from volksbuch.render import Book, RenderError, render
+from volksbuch.source import SourceError, SourceFormat, read_source
 
 
 class Format(StrEnum):
@@ -30,6 +31,14 @@ class Cover(StrEnum):
     NONE = "none"
 
 
+FromOption = Annotated[
+    SourceFormat | None,
+    typer.Option(
+        "--from",
+        help="The document's format.  [default: asciidoc for .adoc, .asciidoc "
+        "and .asc files; otherwise htmlbook]",
+    ),
+]
 CssOption = Annotated[
     list[Path] | None,
     typer.Option(
@@ -64,7 +73,7 @@ PaperOption = Annotated[
 BaseDirOption = Annotated[
     Path | None,
     typer.Option(
-        help="Where to find the document's images.  "
+        help="Where to find the document's images and includes.  "
         "[default: the file's directory, or the current one for stdin]",
         exists=True,
         file_okay=False,
@@ -76,7 +85,7 @@ def build(
     source: Annotated[
         Path | None,
         typer.Argument(
-            help="HTMLBook file.  [default: stdin]",
+            help="HTMLBook or AsciiDoc file.  [default: stdin]",
             exists=True,
             dir_okay=False,
             allow_dash=True,
@@ -111,13 +120,14 @@ def build(
             "to print on different paper. none: left out.",
         ),
     ] = Cover.INLINE,
+    source_format: FromOption = None,
     css: CssOption = None,
     default_css: DefaultCssOption = True,
     make_default_cover: MakeCoverOption = False,
     paper: PaperOption = Paper.LETTER,
     base_dir: BaseDirOption = None,
 ) -> None:
-    """Turn an HTMLBook document into a chapbook PDF."""
+    """Turn an HTMLBook or AsciiDoc document into a chapbook PDF."""
     _log_warnings()
     from_stdin = source is None or str(source) == "-"
     if from_stdin and sys.stdin.isatty():
@@ -145,8 +155,10 @@ def build(
         base_dir = Path() if from_stdin else source.parent
     try:
         data = sys.stdin.buffer.read() if from_stdin else source.read_bytes()
+        source_format = source_format or SourceFormat.of(source)
+        document = read_source(data, source_format, base_dir)
         book = render(
-            data,
+            document.html,
             base_dir,
             css or [],
             default_css,
@@ -168,15 +180,18 @@ def build(
             sys.stdout.buffer.write(pdf)
         else:
             output.write_bytes(pdf)
-    except (RenderError, OSError) as error:
+    except (SourceError, RenderError, OSError) as error:
         _fail(str(error))
 
 
 def preview(
     source: Annotated[
         Path,
-        typer.Argument(help="HTMLBook file.", exists=True, dir_okay=False),
+        typer.Argument(
+            help="HTMLBook or AsciiDoc file.", exists=True, dir_okay=False
+        ),
     ],
+    source_format: FromOption = None,
     css: CssOption = None,
     default_css: DefaultCssOption = True,
     make_default_cover: MakeCoverOption = False,
@@ -193,6 +208,7 @@ def preview(
     try:
         serve(
             source,
+            source_format or SourceFormat.of(source),
             css or [],
             default_css,
             make_default_cover,
@@ -247,10 +263,11 @@ def _write_cover(book: Book, flip: Flip, output: Path) -> None:
 
 
 def _log_warnings() -> None:
-    """Show WeasyPrint's warnings, such as missing images, on stderr."""
+    """Show the libraries' warnings, such as missing images, on stderr."""
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
-    logging.getLogger("weasyprint").handlers = [handler]
+    for name in LOGGERS:
+        logging.getLogger(name).handlers = [handler]
 
 
 def _fail(message: str) -> None:

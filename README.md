@@ -77,6 +77,26 @@ When you print, `--cover` says what to do with them:
   print on different paper. Wrap that sheet around the others before you staple.
 - `none` leaves them out.
 
+## AsciiDoc
+
+Files that end in `.adoc`, `.asciidoc` or `.asc` are read as AsciiDoc, using
+[`asciidocr`](https://github.com/delfanbaum/asciidocr). When you pipe AsciiDoc in,
+say so with `--from`:
+
+```console
+$ volksbuch story.adoc -o story.pdf
+$ cat story.adoc | volksbuch --from asciidoc > story.pdf
+```
+
+- With `:doctype: book`, you get a title page, and each `==` section is a chapter
+  that starts on a new page.
+- Without it, the document is an article: the title goes at the top of the first
+  page, and its sections follow one another. Poems still start new pages.
+
+What follows the last colon in the title is the subtitle. For poems, use
+`[verse]`. For covers, give a block one of the cover classes, such as
+`[.back-cover]`.
+
 ## Previewing
 
 To see a chapbook as you work on its text or CSS:
@@ -85,8 +105,8 @@ To see a chapbook as you work on its text or CSS:
 $ volksbuch preview story.html --css mine.css
 ```
 
-This opens the book in your browser, and updates it when you save the document
-or a file given with `--css`.
+This opens the book in your browser, and updates it when you save the document, a
+file that it includes, or a file given with `--css`.
 
 It does not watch images, or CSS that is loaded with `@import`. To pick up changes
 to those, save the document or one of the `--css` files.

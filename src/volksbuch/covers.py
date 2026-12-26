@@ -56,7 +56,7 @@ def make_front_cover(root: Element) -> Element | None:
     These come from its title page, or else its metadata. Returns None if it has
     no title.
     """
-    title_page = _first(root, lambda e: e.get("data-type") == "titlepage")
+    title_page = _first(root, _is_title)
     body = root.find("body")
     title = subtitle = None
     authors: list[Element] = []
@@ -82,6 +82,11 @@ def make_front_cover(root: Element) -> Element | None:
         cover.append(_copy(subtitle, "p", "subtitle"))
     cover.extend(_copy(author, "p", "author") for author in authors)
     return cover
+
+
+def _is_title(element: Element) -> bool:
+    """Whether this is a title page, or the heading of an article."""
+    return element.get("data-type") == "titlepage" or element.tag == "header"
 
 
 def _copy(element: Element, tag: str, data_type: str | None = None) -> Element:

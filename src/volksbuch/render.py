@@ -78,7 +78,7 @@ class Book:
 
 
 def render(
-    source: bytes,
+    html: str,
     base_dir: Path,
     stylesheets: list[Path],
     default_css: bool = True,
@@ -92,13 +92,6 @@ def render(
     `make_cover` makes a front cover if the document doesn't have one. A page is
     half a sheet of `paper`.
     """
-    if not source.strip():
-        raise RenderError("The input is empty.")
-    try:
-        html = source.decode("utf-8-sig")
-    except UnicodeDecodeError as error:
-        raise RenderError(f"The input is not valid UTF-8: {error}") from error
-
     weasyprint = _load_weasyprint()
     from weasyprint.text.fonts import FontConfiguration
 
