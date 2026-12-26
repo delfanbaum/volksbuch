@@ -36,7 +36,7 @@ FromOption = Annotated[
     typer.Option(
         "--from",
         help="The document's format.  [default: asciidoc for .adoc, .asciidoc "
-        "and .asc files; otherwise htmlbook]",
+        "and .asc files, markdown for .md and .markdown; otherwise htmlbook]",
     ),
 ]
 CssOption = Annotated[
@@ -85,7 +85,7 @@ def build(
     source: Annotated[
         Path | None,
         typer.Argument(
-            help="HTMLBook or AsciiDoc file.  [default: stdin]",
+            help="HTMLBook, AsciiDoc or Markdown file.  [default: stdin]",
             exists=True,
             dir_okay=False,
             allow_dash=True,
@@ -127,7 +127,7 @@ def build(
     paper: PaperOption = Paper.LETTER,
     base_dir: BaseDirOption = None,
 ) -> None:
-    """Turn an HTMLBook or AsciiDoc document into a chapbook PDF."""
+    """Turn an HTMLBook, AsciiDoc or Markdown document into a chapbook."""
     _log_warnings()
     from_stdin = source is None or str(source) == "-"
     if from_stdin and sys.stdin.isatty():
@@ -188,7 +188,9 @@ def preview(
     source: Annotated[
         Path,
         typer.Argument(
-            help="HTMLBook or AsciiDoc file.", exists=True, dir_okay=False
+            help="HTMLBook, AsciiDoc or Markdown file.",
+            exists=True,
+            dir_okay=False,
         ),
     ],
     source_format: FromOption = None,

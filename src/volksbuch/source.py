@@ -8,6 +8,8 @@ from pathlib import Path
 
 import asciidocr
 
+from volksbuch.markdown import convert_markdown
+
 
 class SourceError(Exception):
     """A problem with the document, to report without a traceback."""
@@ -17,11 +19,16 @@ class SourceFormat(StrEnum):
     HTMLBOOK = "htmlbook"
     ASCIIDOC = "asciidoc"
 
+    MARKDOWN = "markdown"
+
     @classmethod
     def of(cls, path: Path | None) -> "SourceFormat":
         """Guess a file's format from its name."""
-        if path and path.suffix.lower() in {".adoc", ".asciidoc", ".asc"}:
+        suffix = path.suffix.lower() if path else ""
+        if suffix in {".adoc", ".asciidoc", ".asc"}:
             return cls.ASCIIDOC
+        if suffix in {".md", ".markdown"}:
+            return cls.MARKDOWN
         return cls.HTMLBOOK
 
 
@@ -43,6 +50,8 @@ def read_source(data: bytes, format: SourceFormat, base_dir: Path) -> Source:
         raise SourceError(f"The input is not valid UTF-8: {error}") from error
     if format is SourceFormat.ASCIIDOC:
         return _read_asciidoc(text, base_dir)
+    if format is SourceFormat.MARKDOWN:
+        return _read_markdown(text)
     return Source(text)
 
 
@@ -56,36 +65,86 @@ def _read_asciidoc(text: str, base_dir: Path) -> Source:
     tree = document.to_dict()
     attributes = tree.get("attributes", {})
     header = tree.get("header", {})
-    authors = [author["fullname"] for author in header.get("authors", [])]
     title = _between(html, "<title>", "</title>")
-    body = _between(html, "<body>", "</body>")
-    is_book = document.doctype == "book"
-    if is_book:
-        body = _name_chapters(body)
-    if title and "notitle" not in attributes:
-        body = _title(title, authors, is_book) + body
-
-    language = escape(attributes.get("lang") or "en")
-    author = escape(_list_names(authors))
     return Source(
-        f'<!DOCTYPE html>\n<html lang="{language}">\n<head>\n'
-        f'<meta charset="utf-8"/>\n<title>{title}</title>\n'
-        + (f'<meta name="author" content="{author}"/>\n' if author else "")
-        + f'</head>\n<body data-type="{document.doctype}">\n{body}\n'
-        "</body>\n</html>\n",
+        _build(
+            _between(html, "<body>", "</body>"),
+            title=title,
+            authors=[
+                author["fullname"] for author in header.get("authors", [])
+            ],
+            language=attributes.get("lang"),
+            is_book=document.doctype == "book",
+            show_title="notitle" not in attributes,
+        ),
         list(document.included_files),
     )
 
 
-def _title(title: str, authors: list[str], is_book: bool) -> str:
-    """A title page for a book, or a heading for an article.
+def _read_markdown(text: str) -> Source:
+    try:
+        document = convert_markdown(text)
+    except ValueError as error:
+        raise SourceError(str(error)) from error
+    metadata = document.metadata
+    doctype = str(metadata.get("doctype") or "article")
+    if doctype not in {"article", "book"}:
+        raise SourceError(f'The doctype is "{doctype}", not article or book.')
 
-    As in Asciidoctor, the subtitle is what follows the last colon and space.
+    authors = metadata.get("author") or []
+    return Source(
+        _build(
+            document.body,
+            title=document.title,
+            subtitle=escape(str(metadata.get("subtitle") or ""), quote=False),
+            authors=[
+                str(author)
+                for author in (
+                    authors if isinstance(authors, list) else [authors]
+                )
+            ],
+            language=metadata.get("lang"),
+            is_book=doctype == "book",
+        )
+    )
+
+
+def _build(
+    body: str,
+    *,
+    title: str,
+    subtitle: str = "",
+    authors: list[str],
+    language: str | None,
+    is_book: bool,
+    show_title: bool = True,
+) -> str:
+    """Make an HTMLBook document. The body and titles are already HTML.
+
+    Without a subtitle, it is what follows the last colon and space in the
+    title, as in Asciidoctor.
     """
-    main, _, subtitle = title.rpartition(": ")
-    if not main:
-        main, subtitle = title, ""
-    lines = [f"<h1>{main}</h1>"]
+    full_title = f"{title}: {subtitle}" if subtitle else title
+    if not subtitle and ": " in title:
+        title, _, subtitle = title.rpartition(": ")
+    if is_book:
+        body = _name_chapters(body)
+    if title and show_title and 'data-type="titlepage"' not in body:
+        body = _title(title, subtitle, authors, is_book) + body
+    plain_title = re.sub(r"<[^>]*>", "", full_title)
+    author = escape(_list_names(authors))
+    return (
+        f'<!DOCTYPE html>\n<html lang="{escape(str(language or "en"))}">\n'
+        f'<head>\n<meta charset="utf-8"/>\n<title>{plain_title}</title>\n'
+        + (f'<meta name="author" content="{author}"/>\n' if author else "")
+        + f'</head>\n<body data-type="{"book" if is_book else "article"}">\n'
+        f"{body}\n</body>\n</html>\n"
+    )
+
+
+def _title(title: str, subtitle: str, authors: list[str], is_book: bool) -> str:
+    """Make a title page for a book, or a heading for an article."""
+    lines = [f"<h1>{title}</h1>"]
     if subtitle:
         lines.append(f'<p data-type="subtitle">{subtitle}</p>')
     if authors:
@@ -100,9 +159,11 @@ def _title(title: str, authors: list[str], is_book: bool) -> str:
 def _name_chapters(body: str) -> str:
     """Name a book's sections as HTMLBook does.
 
-    asciidocr numbers them all: sect0 is a part, sect1 a chapter, and sect2 the
-    first level of section inside a chapter.
+    Until then they are numbered from the top: sect0 is a part, sect1 a chapter,
+    and sect2 the first level of section inside a chapter.
     """
+    if 'data-type="chapter"' in body:
+        return body
 
     def name(match: re.Match) -> str:
         level = int(match[2])

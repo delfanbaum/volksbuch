@@ -3,7 +3,12 @@ import re
 import pytest
 from test_cli import EXAMPLES, run, texts
 
-from volksbuch.source import SourceError, SourceFormat, read_source
+from volksbuch.source import (
+    SourceError,
+    SourceFormat,
+    _name_chapters,
+    read_source,
+)
 
 POEM = EXAMPLES / "a-visit-from-st-nicholas" / "a-visit-from-st-nicholas"
 BOOK = "= Title: Sub\nAnn A\n:doctype: book\n\n"
@@ -26,6 +31,8 @@ def adoc(text, *options):
         ("a.adoc", "asciidoc"),
         ("a.ASCIIDOC", "asciidoc"),
         ("a.asc", "asciidoc"),
+        ("a.md", "markdown"),
+        ("a.markdown", "markdown"),
         ("a.html", "htmlbook"),
         ("a", "htmlbook"),
     ],
@@ -68,6 +75,11 @@ def test_making_a_default_cover(header):
     assert pages[:2] == ["TitleSubAnnA", ""]
 
 
+def test_chapters_that_asciidocr_names_itself_are_left_alone():
+    html = '<section data-type="chapter"><section data-type="sect1">'
+    assert _name_chapters(html) == html
+
+
 def test_metadata():
     html = convert("= It's A & B\nAnn A; Bob B; Cy C\n:lang: en-GB\n\nText")
     assert '<html lang="en-GB">' in html
@@ -102,7 +114,7 @@ def test_a_missing_include_is_an_error_without_a_traceback(tmp_path):
     assert not (tmp_path / "book.pdf").exists()
 
 
-def test_the_poem_is_the_same_in_both_formats():
+def test_the_poem_is_the_same_in_every_format():
     def poem(suffix):
         path = POEM.with_suffix(suffix)
         format = SourceFormat.of(path)
@@ -110,11 +122,13 @@ def test_the_poem_is_the_same_in_both_formats():
         return re.findall(r'<pre data-type="verse">(.*?)</pre>', html, re.S)
 
     assert "Dasher!" in "".join(poem(".adoc"))
-    assert poem(".adoc") == poem(".html")
+    assert poem(".adoc") == poem(".md") == poem(".html")
 
 
-def test_the_asciidoc_example_has_its_covers():
-    pages = texts(run(POEM.with_suffix(".adoc")).stdout)
+@pytest.mark.parametrize("suffix", [".adoc", ".md"])
+def test_the_examples_have_their_covers(suffix):
+    pages = texts(run(POEM.with_suffix(suffix)).stdout)
+    assert len(pages) == 15
     assert "publicdomain" in pages[1]
     assert pages[2] == "AVisitfromSt.NicholasClementC.Moore"
     assert pages[-2:] == ["", ""]

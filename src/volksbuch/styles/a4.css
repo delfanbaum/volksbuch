@@ -16,4 +16,5 @@
 @page cover { margin: 13mm; }
 
 figure:is(.front-cover, [data-type="cover"], .back-cover) img,
+section:is(.front-cover, .back-cover) > figure:only-child img,
 img:is(.front-cover, [data-type="cover"], .back-cover) { max-height: 183mm; }

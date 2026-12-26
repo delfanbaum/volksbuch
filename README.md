@@ -97,6 +97,45 @@ What follows the last colon in the title is the subtitle. For poems, use
 `[verse]`. For covers, give a block one of the cover classes, such as
 `[.back-cover]`.
 
+## Markdown
+
+Files that end in `.md` or `.markdown` are read as Markdown. When you pipe Markdown
+in, use `--from markdown`. The details go at the top, and are all optional:
+
+````markdown
+---
+title: Small Weather
+subtitle: Eleven poems
+author: A. Poet
+doctype: book
+---
+
+# First Poem
+
+```verse
+One line of verse,
+    and another, *indented*
+```
+
+Some prose with a note.[^1]
+
+[^1]: It goes at the foot of the page.
+
+![Alt text](picture.jpg "A caption")
+
+::: back-cover
+Words for the back.
+:::
+````
+
+- `doctype: book` works as it does in AsciiDoc: a title page, and a new page for each
+  chapter. Without it, the document is an article.
+- If there is no `title`, it is the `#` heading that starts the document, as long as
+  there is only one.
+- To say who a poem is by, add it after `verse`: `` ```verse A. Poet, Some Book ``.
+- For several authors, use a list: `author: [A. Poet, B. Poet]`. Add `lang: en-GB`
+  to hyphenate for a language other than American English.
+
 ## Previewing
 
 To see a chapbook as you work on its text or CSS:

@@ -146,8 +146,11 @@ body { margin: 0; }
   margin: 0.6in 0 0;
 }
 
+section:is(.front-cover, .back-cover) > figure:only-child { margin: 0; }
+
 /* A cover that is only an image fills the page */
 figure:is(.front-cover, [data-type="cover"], .back-cover) img,
+section:is(.front-cover, .back-cover) > figure:only-child img,
 img:is(.front-cover, [data-type="cover"], .back-cover) {
   display: block;
   margin: 0 auto;

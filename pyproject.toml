@@ -9,8 +9,11 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "asciidocr>=0.4.0",
+    "markdown-it-py>=4.0.0",
+    "mdit-py-plugins>=0.8.0",
     "pypdf>=6.4.2",
     "pypdfium2>=5.16.0",
+    "pyyaml>=6.0.5",
     "typer>=0.20.0",
     "weasyprint>=67.0",
 ]
