@@ -2,6 +2,7 @@
 
 import os
 import sys
+from functools import cache
 from importlib import resources
 from pathlib import Path
 
@@ -15,6 +16,9 @@ WeasyPrint could not load Pango, the text layout library it needs.
   macOS:          brew install pango
   Debian/Ubuntu:  apt install libpango-1.0-0 libpangoft2-1.0-0
   Other systems:  https://doc.courtbouillon.org/weasyprint/stable/first_steps.html"""
+
+
+DEFAULT_CSS = resources.files("volksbuch") / "styles" / "default.css"
 
 
 class RenderError(Exception):
@@ -35,8 +39,7 @@ def render(source: bytes, base_dir: Path, stylesheets: list[Path]) -> bytes:
         raise RenderError(f"The input is not valid UTF-8: {error}") from error
 
     weasyprint = _load_weasyprint()
-    default = resources.files("volksbuch") / "styles" / "default.css"
-    css = [weasyprint.CSS(string=default.read_text(encoding="utf-8"))]
+    css = [weasyprint.CSS(string=DEFAULT_CSS.read_text(encoding="utf-8"))]
     for path in stylesheets:
         css.append(weasyprint.CSS(filename=path))
     # Last, so that the page always fits the paper
@@ -52,6 +55,7 @@ def render(source: bytes, base_dir: Path, stylesheets: list[Path]) -> bytes:
     )
 
 
+@cache
 def _load_weasyprint():
     """Import WeasyPrint, helping it to find Homebrew's libraries on macOS."""
     if sys.platform == "darwin":

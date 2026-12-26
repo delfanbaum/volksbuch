@@ -5,10 +5,29 @@ from typing import Annotated
 
 import typer
 
+from volksbuch.preview import serve
 from volksbuch.render import RenderError, render
 
+CssOption = Annotated[
+    list[Path] | None,
+    typer.Option(
+        help="CSS to apply over the default style. Can be repeated.",
+        exists=True,
+        dir_okay=False,
+    ),
+]
+BaseDirOption = Annotated[
+    Path | None,
+    typer.Option(
+        help="Where to find the document's images.  "
+        "[default: the file's directory, or the current one for stdin]",
+        exists=True,
+        file_okay=False,
+    ),
+]
 
-def cli(
+
+def build(
     source: Annotated[
         Path | None,
         typer.Argument(
@@ -27,23 +46,8 @@ def cli(
             "[default: stdout]",
         ),
     ] = None,
-    css: Annotated[
-        list[Path] | None,
-        typer.Option(
-            help="CSS to apply over the default style. Can be repeated.",
-            exists=True,
-            dir_okay=False,
-        ),
-    ] = None,
-    base_dir: Annotated[
-        Path | None,
-        typer.Option(
-            help="Where to find the document's images.  "
-            "[default: the file's directory, or the current one for stdin]",
-            exists=True,
-            file_okay=False,
-        ),
-    ] = None,
+    css: CssOption = None,
+    base_dir: BaseDirOption = None,
 ) -> None:
     """Turn an HTMLBook document into a chapbook PDF."""
     _log_warnings()
@@ -71,6 +75,27 @@ def cli(
             output.write_bytes(pdf)
     except (RenderError, OSError) as error:
         _fail(str(error))
+
+
+def preview(
+    source: Annotated[
+        Path,
+        typer.Argument(help="HTMLBook file.", exists=True, dir_okay=False),
+    ],
+    css: CssOption = None,
+    base_dir: BaseDirOption = None,
+    port: Annotated[
+        int, typer.Option(help="Port to use; 0 picks a free one.")
+    ] = 8765,
+    open_browser: Annotated[
+        bool, typer.Option("--open/--no-open", help="Open a browser.")
+    ] = True,
+) -> None:
+    """Show the chapbook in a browser, updating it as you edit."""
+    try:
+        serve(source, css or [], base_dir or source.parent, port, open_browser)
+    except OSError as error:
+        _fail(f"Can't use port {port}: {error.strerror}. Try --port 0.")
 
 
 def _log_warnings() -> None:
