@@ -16,7 +16,7 @@ $ volksbuch story.html --format print -o story-print.pdf
 ```
 
 The first is for reading on a screen. The second puts the same pages two to a
-side on US Letter paper, in the order that makes a book once it is folded:
+side of the paper, in the order that makes a book once it is folded:
 
 1. Print it two-sided, at actual size (100%), flipping on the long edge.
 2. Stack the sheets in the order they were printed, and fold the stack in half.
@@ -26,6 +26,17 @@ side on US Letter paper, in the order that makes a book once it is folded:
 That is right for flipping on the long edge, which is the usual setting. If the two
 sides of your test sheet don't match, use `--flip short`, and choose the short edge
 when you print.
+
+### Paper sizes
+
+Choose the paper with `--size`. The default is `letter`. Use the same size for the
+reading and print versions, so that their pages match:
+
+| `--size` | Sheet | Folded page |
+|---|---|---|
+| `letter` | US Letter, 8.5 x 11 in | 5.5 x 8.5 in |
+| `legal` | US Legal, 8.5 x 14 in | 7 x 8.5 in |
+| `a4` | A4, 210 x 297 mm | A5, 148.5 x 210 mm |
 
 ### How long can it be?
 

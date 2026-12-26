@@ -253,7 +253,7 @@ def test_print_format(tmp_path):
     pdf = (tmp_path / f"{EXAMPLE.stem}-print.pdf").read_bytes()
     assert sizes(pdf) == {(792, 612)}
     assert len(read(pdf).pages) == 14
-    assert b"28 pages, on 7 sheets" in result.stderr
+    assert b"28 pages, on 7 sheets of US Letter" in result.stderr
     assert b"long edge" in result.stderr
     assert b"upside down" in result.stderr
     assert b"Warning" not in result.stderr

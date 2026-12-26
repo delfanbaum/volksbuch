@@ -6,11 +6,8 @@ from functools import cache
 from pathlib import Path
 
 from volksbuch.covers import CoverPage, make_front_cover, take_covers
+from volksbuch.paper import Paper
 from volksbuch.verse import mark_up_verse
-
-# The folded size of a US Letter sheet
-PAGE_WIDTH = "5.5in"
-PAGE_HEIGHT = "8.5in"
 
 PANGO_HELP = """\
 WeasyPrint could not load Pango, the text layout library it needs.
@@ -18,9 +15,6 @@ WeasyPrint could not load Pango, the text layout library it needs.
   macOS:          brew install pango
   Debian/Ubuntu:  apt install libpango-1.0-0 libpangoft2-1.0-0
   Other systems:  https://doc.courtbouillon.org/weasyprint/stable/first_steps.html"""
-
-
-DEFAULT_CSS = Path(__file__).parent / "styles" / "default.css"
 
 
 class RenderError(Exception):
@@ -89,12 +83,14 @@ def render(
     stylesheets: list[Path],
     default_css: bool = True,
     make_cover: bool = False,
+    paper: Paper = Paper.LETTER,
 ) -> Book:
     """Lay out an HTMLBook document.
 
     Relative URLs in the document are resolved from `base_dir`. `stylesheets`
     are applied in order, after the default style unless `default_css` is false.
-    `make_cover` makes a front cover if the document doesn't have one.
+    `make_cover` makes a front cover if the document doesn't have one. A page is
+    half a sheet of `paper`.
     """
     if not source.strip():
         raise RenderError("The input is empty.")
@@ -110,11 +106,11 @@ def render(
     fonts = FontConfiguration()
     css = [
         weasyprint.CSS(filename=path, font_config=fonts)
-        for path in [DEFAULT_CSS] * default_css + stylesheets
+        for path in paper.default_styles * default_css + stylesheets
     ]
     # Last, so that the page always fits the paper
     page_size = weasyprint.CSS(
-        string=f"@page {{ size: {PAGE_WIDTH} {PAGE_HEIGHT} !important }}"
+        string=f"@page {{ size: {paper.page_size} !important }}"
     )
     css.append(page_size)
 

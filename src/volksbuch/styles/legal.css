@@ -1,0 +1,13 @@
+/* Changes to the default style for US Legal, which folds to 7 x 8.5 in. The page
+ * is wide, so its side margins are too. That keeps the lines easy to read, and as
+ * long as on US Letter, so that a book has the same page breaks on both. */
+
+@page :left {
+  margin-left: 1.3in;
+  margin-right: 1.5in;
+}
+
+@page :right {
+  margin-left: 1.5in;
+  margin-right: 1.3in;
+}

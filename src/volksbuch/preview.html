@@ -16,7 +16,7 @@
   /* The first page is a right-hand page */
   #book img:first-child { grid-column: 2; }
   /* A fixed shape keeps your place while pages load */
-  #book img { aspect-ratio: 5.5 / 8.5; background: white; width: 100%; }
+  #book img { aspect-ratio: var(--shape); background: white; width: 100%; }
   #book img:nth-child(odd) { border-left: 1px solid #ccc; }
   #book img { box-sizing: border-box; display: block; }
   #messages {
@@ -46,6 +46,7 @@
     const state = JSON.parse(event.data);
     const waiting = !state.pages && !state.messages.length;
     messages.textContent = waiting ? "Rendering…" : state.messages.join("\n");
+    book.style.setProperty("--shape", state.shape);
     while (book.children.length > state.pages) book.lastChild.remove();
     while (book.children.length < state.pages) {
       const image = new Image();

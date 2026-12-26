@@ -1,0 +1,19 @@
+/* Changes to the default style for A4, which folds to A5: 148.5 x 210 mm. That is
+ * a little wider and shorter than half a US Letter sheet. */
+
+@page { margin: 19mm 16mm 18mm; /* top, sides, bottom */ }
+
+@page :left {
+  margin-left: 16mm;
+  margin-right: 21mm;
+}
+
+@page :right {
+  margin-left: 21mm;
+  margin-right: 16mm;
+}
+
+@page cover { margin: 13mm; }
+
+figure:is(.front-cover, [data-type="cover"], .back-cover) img,
+img:is(.front-cover, [data-type="cover"], .back-cover) { max-height: 183mm; }

@@ -7,6 +7,7 @@ from contextlib import contextmanager
 
 import pytest
 
+from volksbuch.paper import Paper
 from volksbuch.preview import Preview
 
 PAGE = "<section data-type='chapter'><h1>{0}</h1></section>"
@@ -18,6 +19,10 @@ def files(tmp_path):
     source.write_text(PAGE.format("One"))
     css.write_text("")
     return source, css
+
+
+def make_preview(source, css, paper=Paper.LETTER):
+    return Preview(source, [css], True, False, paper, source.parent)
 
 
 @contextmanager
@@ -67,7 +72,7 @@ def test_saving_a_file_updates_the_browser(files):
 
 def test_errors_are_shown_and_the_last_good_pages_kept(files):
     source, css = files
-    preview = Preview(source, [css], True, False, source.parent)
+    preview = make_preview(source, css)
     preview.update()
     source.write_text("")
     preview.update()
@@ -84,7 +89,7 @@ def test_errors_are_shown_and_the_last_good_pages_kept(files):
 def test_css_mistakes_are_shown(files):
     source, css = files
     css.write_text("p { colour: red }")
-    preview = Preview(source, [css], True, False, source.parent)
+    preview = make_preview(source, css)
     preview.update()
     assert preview.state()["pages"] == 1
     assert "colour" in preview.state()["messages"][0]
@@ -92,9 +97,15 @@ def test_css_mistakes_are_shown(files):
 
 def test_only_pages_that_exist_have_images(files):
     source, css = files
-    preview = Preview(source, [css], True, False, source.parent)
+    preview = make_preview(source, css)
     assert preview.page_image(1) is None
     preview.update()
     assert preview.page_image(1)
     assert preview.page_image(0) is None
     assert preview.page_image(2) is None
+
+
+def test_the_browser_is_told_the_shape_of_the_page(files):
+    preview = make_preview(*files, Paper.LEGAL)
+    preview.update()
+    assert preview.state()["shape"] == pytest.approx(7 / 8.5)

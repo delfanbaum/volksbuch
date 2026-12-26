@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pypdfium2
 
-from volksbuch.render import DEFAULT_CSS, RenderError, render
+from volksbuch.paper import Paper
+from volksbuch.render import RenderError, render
 
 POLL_SECONDS = 0.2
 IMAGE_SCALE = 2.5  # 180 dpi
@@ -28,12 +29,14 @@ class Preview:
         css: list[Path],
         default_css: bool,
         make_cover: bool,
+        paper: Paper,
         base_dir: Path,
     ):
         self.source = source
         self.css = css
         self.default_css = default_css
         self.make_cover = make_cover
+        self.paper = paper
         self.base_dir = base_dir
         self.changed = threading.Condition()
         # From the clock, so that a page left open notices a restart
@@ -53,6 +56,7 @@ class Preview:
                     self.css,
                     self.default_css,
                     self.make_cover,
+                    self.paper,
                 )
                 with self._pdf_lock:
                     pdf = pypdfium2.PdfDocument(book.pdf())
@@ -94,9 +98,11 @@ class Preview:
         with self.changed:
             with self._pdf_lock:
                 pages = len(self._pdf) if self._pdf else 0
+                size = self._pdf[0].get_size() if self._pdf else (1, 1)
             return {
                 "version": self.version,
                 "pages": pages,
+                "shape": size[0] / size[1],
                 "messages": self.messages,
             }
 
@@ -112,7 +118,8 @@ class Preview:
         return buffer.getvalue()
 
     def _stamps(self) -> list[tuple[int, int] | None]:
-        return [_stamp(path) for path in (self.source, *self.css, DEFAULT_CSS)]
+        files = (self.source, *self.css, *self.paper.default_styles)
+        return [_stamp(path) for path in files]
 
 
 def serve(
@@ -120,12 +127,13 @@ def serve(
     css: list[Path],
     default_css: bool,
     make_cover: bool,
+    paper: Paper,
     base_dir: Path,
     port: int,
     open_browser: bool,
 ) -> None:
     """Serve a preview to this computer only, until interrupted."""
-    preview = Preview(source, css, default_css, make_cover, base_dir)
+    preview = Preview(source, css, default_css, make_cover, paper, base_dir)
 
     class Handler(_Handler):
         pass

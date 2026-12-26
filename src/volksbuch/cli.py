@@ -14,6 +14,7 @@ from volksbuch.impose import (
     impose,
     sheet_count,
 )
+from volksbuch.paper import Paper
 from volksbuch.preview import serve
 from volksbuch.render import Book, RenderError, render
 
@@ -50,6 +51,14 @@ MakeCoverOption = Annotated[
         "--make-default-cover",
         help="Make a front cover from the title and author, "
         "if the document doesn't have one.",
+    ),
+]
+PaperOption = Annotated[
+    Paper,
+    typer.Option(
+        "--size",
+        case_sensitive=False,
+        help="The paper to print on. A page is half a sheet.",
     ),
 ]
 BaseDirOption = Annotated[
@@ -105,6 +114,7 @@ def build(
     css: CssOption = None,
     default_css: DefaultCssOption = True,
     make_default_cover: MakeCoverOption = False,
+    paper: PaperOption = Paper.LETTER,
     base_dir: BaseDirOption = None,
 ) -> None:
     """Turn an HTMLBook document into a chapbook PDF."""
@@ -136,7 +146,12 @@ def build(
     try:
         data = sys.stdin.buffer.read() if from_stdin else source.read_bytes()
         book = render(
-            data, base_dir, css or [], default_css, make_default_cover
+            data,
+            base_dir,
+            css or [],
+            default_css,
+            make_default_cover,
+            paper,
         )
         if cover is Cover.SEPARATE and not book.covers:
             _fail(
@@ -144,7 +159,7 @@ def build(
                 "Add one, or use --make-default-cover."
             )
         if format is Format.PRINT:
-            pdf = _impose_pages(book, flip, cover)
+            pdf = _impose_pages(book, flip, cover, paper)
         else:
             pdf = book.pdf(covers=cover is Cover.INLINE)
         if cover is Cover.SEPARATE:
@@ -165,6 +180,7 @@ def preview(
     css: CssOption = None,
     default_css: DefaultCssOption = True,
     make_default_cover: MakeCoverOption = False,
+    paper: PaperOption = Paper.LETTER,
     base_dir: BaseDirOption = None,
     port: Annotated[
         int, typer.Option(help="Port to use; 0 picks a free one.")
@@ -180,6 +196,7 @@ def preview(
             css or [],
             default_css,
             make_default_cover,
+            paper,
             base_dir or source.parent,
             port,
             open_browser,
@@ -188,7 +205,7 @@ def preview(
         _fail(f"Can't use port {port}: {error.strerror}. Try --port 0.")
 
 
-def _impose_pages(book: Book, flip: Flip, cover: Cover) -> bytes:
+def _impose_pages(book: Book, flip: Flip, cover: Cover, paper: Paper) -> bytes:
     """Arrange a book for printing, and tell the user how to print it."""
     inline = cover is Cover.INLINE
     pdf = book.pdf(covers=inline)
@@ -200,7 +217,8 @@ def _impose_pages(book: Book, flip: Flip, cover: Cover) -> bytes:
     where = "before the back cover" if closing else "at the end"
     blanks = f", {total - pages} blank {where}" if total > pages else ""
     lines = [
-        f"{total} pages{blanks}, on {sheets} sheet{'s' * (sheets != 1)}.",
+        f"{total} pages{blanks}, on {sheets} sheet{'s' * (sheets != 1)} "
+        f"of {paper.label}.",
         f"Print at actual size, two-sided, flipping on the {flip} edge.",
     ]
     if flip is Flip.LONG:
