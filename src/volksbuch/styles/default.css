@@ -1,0 +1,91 @@
+/* Volksbuch default style: basic prose. The page size is set by volksbuch. */
+
+@page {
+  margin: 0.75in 0.625in;
+
+  @bottom-center {
+    content: counter(page);
+    font: 9pt "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  }
+}
+
+@page :blank {
+  @bottom-center { content: none; }
+}
+
+@page front-matter {
+  @bottom-center { content: none; }
+}
+
+html {
+  font: 10.5pt/1.4 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+body { margin: 0; }
+
+/* Sections */
+
+[data-type="titlepage"],
+[data-type="copyright-page"] {
+  break-before: page;
+  page: front-matter;
+}
+
+[data-type="titlepage"] {
+  padding-top: 2in;
+  text-align: center;
+}
+
+[data-type="copyright-page"] { font-size: 9pt; }
+
+[data-type="chapter"] { break-before: page; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  break-after: avoid;
+  font-size: 1em;
+  hyphens: none;
+  line-height: 1.2;
+  margin: 1.5em 0 0.75em;
+}
+
+[data-type="titlepage"] h1 { font-size: 2em; }
+
+[data-type="chapter"] > h1 {
+  font-size: 1.5em;
+  margin: 0.5in 0 1.5em;
+  text-align: center;
+}
+
+[data-type="sect1"] > h1 { text-align: center; }
+
+/* Prose */
+
+p {
+  margin: 0;
+  orphans: 2;
+  widows: 2;
+}
+
+[data-type="chapter"] p {
+  hyphens: auto;
+  text-align: justify;
+}
+
+p + p { text-indent: 1.5em; }
+
+[data-type="titlepage"] p,
+[data-type="copyright-page"] p {
+  margin-bottom: 0.75em;
+  text-indent: 0;
+}
+
+blockquote { margin: 1em 1.5em; }
+
+img { max-width: 100%; }
+
+[data-type="footnote"] {
+  float: footnote;
+  font-size: 8.5pt;
+}

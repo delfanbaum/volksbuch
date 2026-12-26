@@ -1,7 +1,7 @@
 [project]
 name = "volksbuch"
 version = "0.1.0"
-description = "Add your description here"
+description = "A CLI tool for generating chapbooks"
 readme = "README.md"
 authors = [
     { name = "delfanbaum" }
@@ -24,4 +24,12 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.0.2",
     "pytest-cov>=7.0.0",
+    "ruff>=0.17.8",
 ]
+
+[tool.ruff]
+line-length = 80
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes and import order
+select = ["E", "F", "I"]
