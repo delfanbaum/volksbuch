@@ -26,36 +26,47 @@ def sheet_count(pages: int) -> int:
     return -(-pages // PAGES_PER_SHEET)
 
 
-def page_order(pages: int) -> list[tuple[int, int]]:
+def page_order(
+    pages: int, closing: int = 0
+) -> list[tuple[int | None, int | None]]:
     """Return the left and right page of each side: front, back, front, ...
 
-    Pages count from 1. Those past the last page are blanks.
+    Pages count from 1. None is a blank, added to fill the last sheet. The
+    blanks go before the last `closing` pages, such as a back cover.
     """
     total = sheet_count(pages) * PAGES_PER_SHEET
+    book: list[int | None] = list(range(1, pages + 1))
+    end = pages - closing
+    book[end:end] = [None] * (total - pages)
     sides = []
     for first in range(1, total // 2, 2):
         last = total + 1 - first
-        sides.append((last, first))
-        sides.append((first + 1, last - 1))
+        sides.append((book[last - 1], book[first - 1]))
+        sides.append((book[first], book[last - 2]))
     return sides
 
 
-def impose(pdf: bytes, flip: Flip) -> bytes:
+def impose(
+    pdf: bytes, flip: Flip, closing: int = 0, one_sided: bool = False
+) -> bytes:
     """Return a PDF with a page for each side of each sheet.
 
     A printer that flips on the long edge turns a landscape sheet's back upside
-    down, so for those the backs are upside down here.
+    down, so for those the backs are upside down here. `closing` is as for
+    page_order(). `one_sided` leaves out the backs.
     """
     reader = PdfReader(io.BytesIO(pdf))
     pages = reader.pages
     width, height = pages[0].mediabox.width, pages[0].mediabox.height
 
     writer = PdfWriter()
-    for index, side in enumerate(page_order(len(pages))):
-        sheet = writer.add_blank_page(2 * width, height)
+    for index, side in enumerate(page_order(len(pages), closing)):
         is_back = index % 2 == 1
+        if is_back and one_sided:
+            continue
+        sheet = writer.add_blank_page(2 * width, height)
         for number, x in zip(side, (0, width), strict=True):
-            if number > len(pages):
+            if number is None:
                 continue
             place = Transformation().translate(x, 0)
             if is_back and flip is Flip.LONG:
@@ -68,9 +79,12 @@ def impose(pdf: bytes, flip: Flip) -> bytes:
     # Hints for print dialogs, which not all of them follow
     preferences = writer.create_viewer_preferences()
     preferences.print_scaling = "/None"
-    preferences.duplex = (
-        "/DuplexFlipLongEdge" if flip is Flip.LONG else "/DuplexFlipShortEdge"
-    )
+    if one_sided:
+        preferences.duplex = "/Simplex"
+    elif flip is Flip.LONG:
+        preferences.duplex = "/DuplexFlipLongEdge"
+    else:
+        preferences.duplex = "/DuplexFlipShortEdge"
 
     # Merging leaves behind unused copies of each page's contents
     writer.compress_identical_objects(remove_orphans=True)

@@ -14,7 +14,7 @@ def make_book(tmp_path, pages: int) -> bytes:
         f"<h1 style='break-before: page'>{number}</h1><p>Page {number}</p>"
         for number in range(1, pages + 1)
     )
-    return render(f"<title>Test</title>{body}".encode(), tmp_path, [])
+    return render(f"<title>Test</title>{body}".encode(), tmp_path, []).pdf()
 
 
 def images(pdf: bytes) -> list:
@@ -45,8 +45,14 @@ def fold(sides: list, flip: Flip) -> list:
 
 def test_page_order():
     assert page_order(8) == [(8, 1), (2, 7), (6, 3), (4, 5)]
-    assert page_order(1) == [(4, 1), (2, 3)]
-    assert page_order(5) == page_order(8)
+    assert page_order(1) == [(None, 1), (None, None)]
+    assert page_order(6) == [(None, 1), (2, None), (6, 3), (4, 5)]
+
+
+def test_blanks_go_before_the_closing_pages():
+    assert page_order(6, closing=1) == [(6, 1), (2, None), (None, 3), (4, 5)]
+    assert page_order(6, closing=2) == [(6, 1), (2, 5), (None, 3), (4, None)]
+    assert page_order(8, closing=2) == page_order(8)
 
 
 @pytest.mark.parametrize(
@@ -82,7 +88,7 @@ def test_the_wrong_flip_is_noticed(tmp_path):
 
 def test_the_print_pdf_is_not_bloated(tmp_path):
     text = "<p>Some words to fill the page with.</p>" * 400
-    reading = render(text.encode(), tmp_path, [])
+    reading = render(text.encode(), tmp_path, []).pdf()
     assert len(impose(reading, Flip.LONG)) < 1.5 * len(reading)
 
 

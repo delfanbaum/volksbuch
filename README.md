@@ -34,6 +34,38 @@ four. We recommend 32 pages (8 sheets) or fewer. Past 40, the stack gets hard to
 fold and staple, and the inner pages stick out past the outer ones. Volksbuch will
 warn you, but it won't stop you.
 
+### Covers
+
+Each side of the cover has its own class. All of them are optional, and can hold
+text, images or both:
+
+```html
+<section class="front-cover">
+  <h1>My Chapbook</h1>
+  <p data-type="author">A. Poet</p>
+</section>
+<section class="inside-front-cover">...</section>
+<section class="inside-back-cover">...</section>
+<figure class="back-cover"><img src="back.jpg" alt=""/></figure>
+```
+
+HTMLBook's `data-type="cover"` works for the front cover too.
+
+They can be anywhere in the document. Each must fit on one page, and none of them
+count in the page numbers. The insides are blank if you leave them out.
+
+To have a front cover made for you, use `--make-default-cover`. It takes the title,
+subtitle and author from the title page, or from the document's `<title>` and
+`<meta name="author">`. If the document already has a front cover, that is used
+instead. It works with `volksbuch preview` too.
+
+When you print, `--cover` says what to do with them:
+
+- `inline`, the default, prints them with the other pages.
+- `separate` puts them in a PDF of their own, such as `story-print-cover.pdf`, to
+  print on different paper. Wrap that sheet around the others before you staple.
+- `none` leaves them out.
+
 ## Previewing
 
 To see a chapbook as you work on its text or CSS:

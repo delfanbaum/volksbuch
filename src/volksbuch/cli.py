@@ -1,4 +1,3 @@
-import io
 import logging
 import sys
 from enum import StrEnum
@@ -6,8 +5,8 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from pypdf import PdfReader
 
+from volksbuch.covers import CoverPage
 from volksbuch.impose import (
     MOST_PAGES,
     PAGES_PER_SHEET,
@@ -16,12 +15,18 @@ from volksbuch.impose import (
     sheet_count,
 )
 from volksbuch.preview import serve
-from volksbuch.render import RenderError, render
+from volksbuch.render import Book, RenderError, render
 
 
 class Format(StrEnum):
     READING = "reading"
     PRINT = "print"
+
+
+class Cover(StrEnum):
+    INLINE = "inline"
+    SEPARATE = "separate"
+    NONE = "none"
 
 
 CssOption = Annotated[
@@ -37,6 +42,14 @@ DefaultCssOption = Annotated[
     typer.Option(
         "--default-css/--no-default-css",
         help="Start from the default style.",
+    ),
+]
+MakeCoverOption = Annotated[
+    bool,
+    typer.Option(
+        "--make-default-cover",
+        help="Make a front cover from the title and author, "
+        "if the document doesn't have one.",
     ),
 ]
 BaseDirOption = Annotated[
@@ -82,8 +95,16 @@ def build(
             help="With --format print, the edge your printer flips on.",
         ),
     ] = Flip.LONG,
+    cover: Annotated[
+        Cover,
+        typer.Option(
+            help="inline: with the other pages. separate: in its own PDF, "
+            "to print on different paper. none: left out.",
+        ),
+    ] = Cover.INLINE,
     css: CssOption = None,
     default_css: DefaultCssOption = True,
+    make_default_cover: MakeCoverOption = False,
     base_dir: BaseDirOption = None,
 ) -> None:
     """Turn an HTMLBook document into a chapbook PDF."""
@@ -102,15 +123,32 @@ def build(
         suffix = "-print" if format is Format.PRINT else ""
         output = output / f"{source.stem}{suffix}.pdf"
 
+    if make_default_cover and cover is Cover.NONE:
+        _fail("--make-default-cover and --cover none contradict each other.")
+    if cover is Cover.SEPARATE:
+        if format is not Format.PRINT:
+            _fail("--cover separate needs --format print.")
+        if output is None:
+            _fail("--cover separate makes two PDFs, so it needs --output.")
+
     if base_dir is None:
         base_dir = Path() if from_stdin else source.parent
     try:
         data = sys.stdin.buffer.read() if from_stdin else source.read_bytes()
-        pdf = render(data, base_dir, css or [], default_css)
+        book = render(
+            data, base_dir, css or [], default_css, make_default_cover
+        )
+        if cover is Cover.SEPARATE and not book.covers:
+            _fail(
+                'The document has no cover, such as class="front-cover". '
+                "Add one, or use --make-default-cover."
+            )
         if format is Format.PRINT:
-            pages = len(PdfReader(io.BytesIO(pdf)).pages)
-            pdf = impose(pdf, flip)
-            _explain_printing(pages, flip)
+            pdf = _impose_pages(book, flip, cover)
+        else:
+            pdf = book.pdf(covers=cover is Cover.INLINE)
+        if cover is Cover.SEPARATE:
+            _write_cover(book, flip, output)
         if output is None:
             sys.stdout.buffer.write(pdf)
         else:
@@ -126,6 +164,7 @@ def preview(
     ],
     css: CssOption = None,
     default_css: DefaultCssOption = True,
+    make_default_cover: MakeCoverOption = False,
     base_dir: BaseDirOption = None,
     port: Annotated[
         int, typer.Option(help="Port to use; 0 picks a free one.")
@@ -140,6 +179,7 @@ def preview(
             source,
             css or [],
             default_css,
+            make_default_cover,
             base_dir or source.parent,
             port,
             open_browser,
@@ -148,10 +188,17 @@ def preview(
         _fail(f"Can't use port {port}: {error.strerror}. Try --port 0.")
 
 
-def _explain_printing(pages: int, flip: Flip) -> None:
+def _impose_pages(book: Book, flip: Flip, cover: Cover) -> bytes:
+    """Arrange a book for printing, and tell the user how to print it."""
+    inline = cover is Cover.INLINE
+    pdf = book.pdf(covers=inline)
+    pages = book.page_count(covers=inline)
+    closing = book.closing_pages if inline else 0
+
     sheets = sheet_count(pages)
     total = sheets * PAGES_PER_SHEET
-    blanks = f", {total - pages} blank at the end" if total > pages else ""
+    where = "before the back cover" if closing else "at the end"
+    blanks = f", {total - pages} blank {where}" if total > pages else ""
     lines = [
         f"{total} pages{blanks}, on {sheets} sheet{'s' * (sheets != 1)}.",
         f"Print at actual size, two-sided, flipping on the {flip} edge.",
@@ -160,12 +207,25 @@ def _explain_printing(pages: int, flip: Flip) -> None:
         lines.append(
             "Every second side is upside down on screen. That's intentional."
         )
+    if cover is Cover.SEPARATE:
+        total += PAGES_PER_SHEET
     if total > MOST_PAGES:
         lines.append(
             f"Warning: past {MOST_PAGES} pages, a stapled book gets hard to "
             "fold flat, and its inner pages stick out."
         )
     typer.echo("\n".join(lines), err=True)
+    return impose(pdf, flip, closing)
+
+
+def _write_cover(book: Book, flip: Flip, output: Path) -> None:
+    """Write the cover's sheet next to the PDF of the other pages."""
+    inside = {CoverPage.INSIDE_FRONT, CoverPage.INSIDE_BACK}
+    one_sided = book.covers.isdisjoint(inside)
+    path = output.with_stem(f"{output.stem}-cover")
+    path.write_bytes(impose(book.cover_pdf(), flip, one_sided=one_sided))
+    sides = "one side" if one_sided else "both sides"
+    typer.echo(f"The cover is in {path}: 1 sheet, {sides}.", err=True)
 
 
 def _log_warnings() -> None:

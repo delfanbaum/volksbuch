@@ -27,11 +27,13 @@ class Preview:
         source: Path,
         css: list[Path],
         default_css: bool,
+        make_cover: bool,
         base_dir: Path,
     ):
         self.source = source
         self.css = css
         self.default_css = default_css
+        self.make_cover = make_cover
         self.base_dir = base_dir
         self.changed = threading.Condition()
         # From the clock, so that a page left open notices a restart
@@ -45,14 +47,15 @@ class Preview:
         pdf = None
         with _Warnings() as warnings:
             try:
-                data = render(
+                book = render(
                     self.source.read_bytes(),
                     self.base_dir,
                     self.css,
                     self.default_css,
+                    self.make_cover,
                 )
                 with self._pdf_lock:
-                    pdf = pypdfium2.PdfDocument(data)
+                    pdf = pypdfium2.PdfDocument(book.pdf())
                 messages = warnings.messages
             except (RenderError, OSError) as error:
                 messages = [f"Error: {error}"]
@@ -116,12 +119,13 @@ def serve(
     source: Path,
     css: list[Path],
     default_css: bool,
+    make_cover: bool,
     base_dir: Path,
     port: int,
     open_browser: bool,
 ) -> None:
     """Serve a preview to this computer only, until interrupted."""
-    preview = Preview(source, css, default_css, base_dir)
+    preview = Preview(source, css, default_css, make_cover, base_dir)
 
     class Handler(_Handler):
         pass

@@ -1,10 +1,11 @@
-"""Render HTMLBook to a reading PDF: one chapbook page per PDF page."""
+"""Lay out HTMLBook as the pages of a chapbook."""
 
 import os
 import sys
 from functools import cache
 from pathlib import Path
 
+from volksbuch.covers import CoverPage, make_front_cover, take_covers
 from volksbuch.verse import mark_up_verse
 
 # The folded size of a US Letter sheet
@@ -26,16 +27,74 @@ class RenderError(Exception):
     """A problem to report to the user without a traceback."""
 
 
+class Book:
+    """The laid-out pages of a book, with its covers kept apart.
+
+    The covers are not counted in the page numbers.
+    """
+
+    def __init__(self, body, covers: dict[CoverPage, object], blank):
+        self._body = body
+        self._covers = covers
+        self._blank = blank
+
+    @property
+    def covers(self) -> set[CoverPage]:
+        """The covers that the document has."""
+        return set(self._covers)
+
+    @property
+    def closing_pages(self) -> int:
+        """How many pages of `pdf()` must stay at the very end of the book."""
+        return len(self._pair(CoverPage.INSIDE_BACK, CoverPage.BACK))
+
+    def page_count(self, covers: bool = True) -> int:
+        """How many pages `pdf()` has."""
+        opening = self._pair(CoverPage.FRONT, CoverPage.INSIDE_FRONT)
+        cover_pages = len(opening) + self.closing_pages if covers else 0
+        return len(self._body.pages) + cover_pages
+
+    def pdf(self, covers: bool = True) -> bytes:
+        """Return the pages in reading order.
+
+        A cover's other side is included too, and is blank unless the document
+        has something for it.
+        """
+        pages = list(self._body.pages)
+        if covers:
+            pages = [
+                *self._pair(CoverPage.FRONT, CoverPage.INSIDE_FRONT),
+                *pages,
+                *self._pair(CoverPage.INSIDE_BACK, CoverPage.BACK),
+            ]
+        return self._body.copy(pages).write_pdf()
+
+    def cover_pdf(self) -> bytes:
+        """Return the four pages of the cover alone, in reading order."""
+        pages = [self._cover(cover) for cover in CoverPage]
+        return self._body.copy(pages).write_pdf()
+
+    def _pair(self, *sides: CoverPage) -> list:
+        if self.covers.isdisjoint(sides):
+            return []
+        return [self._cover(side) for side in sides]
+
+    def _cover(self, cover: CoverPage):
+        return self._covers.get(cover, self._blank)
+
+
 def render(
     source: bytes,
     base_dir: Path,
     stylesheets: list[Path],
     default_css: bool = True,
-) -> bytes:
-    """Return a PDF of an HTMLBook document.
+    make_cover: bool = False,
+) -> Book:
+    """Lay out an HTMLBook document.
 
     Relative URLs in the document are resolved from `base_dir`. `stylesheets`
     are applied in order, after the default style unless `default_css` is false.
+    `make_cover` makes a front cover if the document doesn't have one.
     """
     if not source.strip():
         raise RenderError("The input is empty.")
@@ -54,16 +113,44 @@ def render(
         for path in [DEFAULT_CSS] * default_css + stylesheets
     ]
     # Last, so that the page always fits the paper
-    css.append(
-        weasyprint.CSS(
-            string=f"@page {{ size: {PAGE_WIDTH} {PAGE_HEIGHT} !important }}"
-        )
+    page_size = weasyprint.CSS(
+        string=f"@page {{ size: {PAGE_WIDTH} {PAGE_HEIGHT} !important }}"
     )
+    css.append(page_size)
 
     base_url = base_dir.resolve().as_uri() + "/"
+
+    def lay_out(document):
+        mark_up_verse(document.etree_element)
+        return document.render(stylesheets=css, font_config=fonts)
+
     document = weasyprint.HTML(string=html, base_url=base_url)
-    mark_up_verse(document.etree_element)
-    return document.write_pdf(stylesheets=css, font_config=fonts)
+    try:
+        elements = take_covers(document.etree_element)
+    except ValueError as error:
+        raise RenderError(str(error)) from error
+    if make_cover and CoverPage.FRONT not in elements:
+        front = make_front_cover(document.etree_element)
+        if front is None:
+            raise RenderError("The document has no title to put on a cover.")
+        elements[CoverPage.FRONT] = front
+
+    covers = {}
+    for cover, element in elements.items():
+        # The same document, for its styles, with only the cover in it
+        alone = weasyprint.HTML(string=html, base_url=base_url)
+        body = alone.etree_element.find("body")
+        body.text = None
+        body[:] = [element]
+        pages = lay_out(alone).pages
+        if len(pages) != 1:
+            raise RenderError(
+                f"The {cover} takes up {len(pages)} pages, but must fit on one."
+            )
+        covers[cover] = pages[0]
+
+    blank = weasyprint.HTML(string="<p>").render(stylesheets=[page_size])
+    return Book(lay_out(document), covers, blank.pages[0])
 
 
 @cache

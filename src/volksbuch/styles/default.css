@@ -96,6 +96,64 @@ body { margin: 0; }
   @bottom-center { content: none; }
 }
 
+/* Covers, of text, images or both. Each is laid out alone, and must fit on one
+ * page. The front cover can also be marked with HTMLBook's data-type="cover". */
+
+@page cover {
+  margin: 0.5in;
+
+  @top-center { content: none; }
+  @bottom-center { content: none; }
+}
+
+:is(
+  .front-cover,
+  [data-type="cover"],
+  .inside-front-cover,
+  .inside-back-cover,
+  .back-cover
+) {
+  bookmark-level: none;
+  margin: 0;
+  page: cover;
+}
+
+:is(.front-cover, [data-type="cover"], .back-cover) h1 {
+  bookmark-level: none;
+  font-size: 2.6em;
+  margin: 1in 0 0.6em;
+}
+
+:is(.front-cover, [data-type="cover"]) p {
+  hyphens: none;
+  text-align: center;
+  text-indent: 0;
+}
+
+:is(.front-cover, [data-type="cover"]) [data-type="subtitle"] {
+  font-size: 1.3em;
+  font-style: italic;
+  margin: -0.4em 0 1.6em;
+}
+
+:is(.front-cover, [data-type="cover"]) [data-type="author"] {
+  font-variant-caps: all-small-caps;
+  font-size: 1.3em;
+  letter-spacing: 0.08em;
+}
+
+:is(.front-cover, [data-type="cover"], .back-cover) figure {
+  margin: 0.6in 0 0;
+}
+
+/* A cover that is only an image fills the page */
+figure:is(.front-cover, [data-type="cover"], .back-cover) img,
+img:is(.front-cover, [data-type="cover"], .back-cover) {
+  display: block;
+  margin: 0 auto;
+  max-height: 7.45in;
+}
+
 /* Front matter */
 
 [data-type="titlepage"],

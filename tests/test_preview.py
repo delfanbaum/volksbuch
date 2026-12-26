@@ -67,7 +67,7 @@ def test_saving_a_file_updates_the_browser(files):
 
 def test_errors_are_shown_and_the_last_good_pages_kept(files):
     source, css = files
-    preview = Preview(source, [css], True, source.parent)
+    preview = Preview(source, [css], True, False, source.parent)
     preview.update()
     source.write_text("")
     preview.update()
@@ -84,7 +84,7 @@ def test_errors_are_shown_and_the_last_good_pages_kept(files):
 def test_css_mistakes_are_shown(files):
     source, css = files
     css.write_text("p { colour: red }")
-    preview = Preview(source, [css], True, source.parent)
+    preview = Preview(source, [css], True, False, source.parent)
     preview.update()
     assert preview.state()["pages"] == 1
     assert "colour" in preview.state()["messages"][0]
@@ -92,7 +92,7 @@ def test_css_mistakes_are_shown(files):
 
 def test_only_pages_that_exist_have_images(files):
     source, css = files
-    preview = Preview(source, [css], True, source.parent)
+    preview = Preview(source, [css], True, False, source.parent)
     assert preview.page_image(1) is None
     preview.update()
     assert preview.page_image(1)
