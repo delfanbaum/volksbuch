@@ -65,17 +65,21 @@ def _read_asciidoc(text: str, base_dir: Path) -> Source:
     tree = document.to_dict()
     attributes = tree.get("attributes", {})
     header = tree.get("header", {})
-    title = _contents(html, "title")
+    authors = [author["fullname"] for author in header.get("authors", [])]
+    body = _contents(html, "body")
+    # From 0.6, asciidocr names the chapters and makes the title itself
+    is_complete = "<body data-type=" in html
+    if is_complete:
+        body = _join_authors(body, authors)
     return Source(
         _build(
-            _contents(html, "body"),
-            title=title,
-            authors=[
-                author["fullname"] for author in header.get("authors", [])
-            ],
+            body,
+            title=_contents(html, "title"),
+            authors=authors,
             language=attributes.get("lang"),
             is_book=document.doctype == "book",
             show_title="notitle" not in attributes,
+            is_complete=is_complete,
         ),
         list(document.included_files),
     )
@@ -118,8 +122,11 @@ def _build(
     language: str | None,
     is_book: bool,
     show_title: bool = True,
+    is_complete: bool = False,
 ) -> str:
     """Make an HTMLBook document. The body and titles are already HTML.
+
+    If the body is complete, it has its title, and its chapters are named.
 
     Without a subtitle, it is what follows the last colon and space in the
     title, as in Asciidoctor.
@@ -127,10 +134,11 @@ def _build(
     full_title = f"{title}: {subtitle}" if subtitle else title
     if not subtitle and ": " in title:
         title, _, subtitle = title.rpartition(": ")
-    if is_book:
-        body = _name_chapters(body)
-    if title and show_title and 'data-type="titlepage"' not in body:
-        body = _title(title, subtitle, authors, is_book) + body
+    if not is_complete:
+        if is_book:
+            body = _name_chapters(body)
+        if title and show_title:
+            body = _title(title, subtitle, authors, is_book) + body
     plain_title = re.sub(r"<[^>]*>", "", full_title)
     author = escape(_list_names(authors))
     return (
@@ -162,8 +170,6 @@ def _name_chapters(body: str) -> str:
     Until then they are numbered from the top: sect0 is a part, sect1 a chapter,
     and sect2 the first level of section inside a chapter.
     """
-    if 'data-type="chapter"' in body:
-        return body
 
     def name(match: re.Match) -> str:
         level = int(match[2])
@@ -171,6 +177,19 @@ def _name_chapters(body: str) -> str:
         return f"{match[1]}{names.get(level, f'sect{level - 1}')}"
 
     return re.sub(r'(<section [^>]*?data-type=")sect(\d)', name, body)
+
+
+def _join_authors(body: str, authors: list[str]) -> str:
+    """Put the authors on one line, as in _title, so running heads have all."""
+    if len(authors) < 2:
+        return body
+    line = f'<p data-type="author">{escape(_list_names(authors))}</p>'
+    return re.sub(
+        r'<p data-type="author">.*?</p>(?:\s*<p data-type="author">.*?</p>)*',
+        lambda _: line,
+        body,
+        count=1,
+    )
 
 
 def _list_names(names: list[str]) -> str:

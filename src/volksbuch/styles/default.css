@@ -316,8 +316,8 @@ section > h1 {
   margin: 1.75em 0 0.9em;
 }
 
-[data-type="sect2"] > h1,
-[data-type="sect3"] > h1 {
+[data-type="sect2"] > :is(h1, h2),
+[data-type="sect3"] > :is(h1, h3) {
   font-size: 1em;
   font-style: italic;
   margin: 1.5em 0 0.75em;

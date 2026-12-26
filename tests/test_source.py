@@ -7,7 +7,6 @@ from volksbuch.source import (
     SourceError,
     SourceFormat,
     _contents,
-    _name_chapters,
     read_source,
 )
 
@@ -87,9 +86,56 @@ def test_table_cells_can_have_paragraphs():
     assert re.search(r"<td><p>One</p><p>Two\s*</p></td>", html)
 
 
-def test_chapters_that_asciidocr_names_itself_are_left_alone():
-    html = '<section data-type="chapter"><section data-type="sect1">'
-    assert _name_chapters(html) == html
+class FromAsciidocr06:
+    """A document as asciidocr 0.6 will convert it."""
+
+    included_files = ()
+
+    def __init__(self, doctype, body, authors=()):
+        self.doctype = doctype
+        self.html = (
+            "<html><head><title>T</title></head>"
+            f'<body data-type="{doctype}">{body}</body></html>'
+        )
+        self.authors = [{"fullname": name} for name in authors]
+
+    def to_html(self):
+        return self.html
+
+    def to_dict(self):
+        return {"attributes": {}, "header": {"authors": self.authors}}
+
+
+@pytest.mark.parametrize(
+    ("doctype", "body"),
+    [
+        ("article", "<header><h1>T</h1></header><p>Text</p>"),
+        (
+            "book",
+            '<section data-type="titlepage"><h1>T</h1></section>'
+            '<section data-type="preface"><h1>P</h1>'
+            '<section data-type="sect1"><h1>S</h1></section></section>',
+        ),
+    ],
+)
+def test_asciidocr_06_titles_and_sections_are_kept(monkeypatch, doctype, body):
+    document = FromAsciidocr06(doctype, body)
+    monkeypatch.setattr("asciidocr.parse", lambda *_, **__: document)
+    assert _contents(convert("Text"), "body") == body
+
+
+def test_asciidocr_06_authors_are_joined(monkeypatch):
+    lines = '<p data-type="author">A</p>\n  <p data-type="author">B &amp; C</p>'
+    body = f"<header><h1>T</h1>{lines}</header>"
+    document = FromAsciidocr06("article", body, ["A", "B & C"])
+    monkeypatch.setattr("asciidocr.parse", lambda *_, **__: document)
+    joined = '<h1>T</h1><p data-type="author">A and B &amp; C</p></header>'
+    assert _contents(convert("Text"), "body").endswith(joined)
+
+
+def test_running_heads_name_every_author():
+    text = ARTICLE.replace("Ann A", "Ann A; Bob B") + "Words. " * 3000
+    assert "AnnAandBobB" in adoc(text)[1]
 
 
 def test_metadata():
