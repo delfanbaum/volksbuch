@@ -1,12 +1,74 @@
 # Volksbuch
 
-A CLI tool for generating chapbooks.
+A CLI tool for generating chapbooks: small books that you print at home, fold and
+staple.
+
+Give it a story or some poems in Markdown, AsciiDoc or
+[HTMLBook](https://oreillymedia.github.io/HTMLBook/), and it makes a PDF to read on a
+screen, or one arranged for printing two-sided. It comes with a default style, and
+you can change it with your own CSS.
 
 According to [wikipedia](https://en.wikipedia.org/wiki/Chapbook):
 
 > Chapbook is first attested in English in 1824, and seemingly derives from chapman, the word for the itinerant salesmen who would sell such books. The first element of chapman comes in turn from Old English cēap 'barter', 'business', 'dealing', from which the modern adjective cheap was ultimately derived.
 >
 >Chapbooks correspond to Portuguese Cordel literature, and to French bibliothèque bleue 'blue library' literature, because they were often wrapped in cheap blue paper that was usually reserved as a wrapping for sugar. Chapbooks are called Volksbuch 'people's book' in German, and as pliegos sueltos 'loose sheets' in Spanish, with the latter name referring to their method of assembly. Lubok books are the Russian equivalent.
+
+## Installation
+
+You need Python 3.11 or later, [uv](https://docs.astral.sh/uv/getting-started/installation/),
+and Pango, which lays out the text.
+
+1. Install Pango:
+   - macOS, with [Homebrew](https://brew.sh): `brew install pango`
+   - Debian or Ubuntu: `sudo apt install libpango-1.0-0 libpangoft2-1.0-0`
+   - Windows and other systems: follow
+     [WeasyPrint's instructions](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html).
+     Volksbuch has not been tested on Windows.
+2. Install Volksbuch:
+
+   ```console
+   $ uv tool install git+https://github.com/delfanbaum/volksbuch
+   ```
+
+3. Check that it works: `volksbuch --help`
+
+## Your first chapbook
+
+Save this as `weather.md`:
+
+````markdown
+---
+title: Small Weather
+author: A. Poet
+doctype: book
+---
+
+# Morning
+
+```verse
+The rain came in
+    on its hands and knees
+```
+
+# Evening
+
+```verse
+and left by the window,
+    standing up.
+```
+````
+
+Then make a PDF to read, and one to print:
+
+```console
+$ volksbuch weather.md --make-default-cover -o weather.pdf
+$ volksbuch weather.md --make-default-cover --format print -o weather-print.pdf
+```
+
+There are longer documents to try in
+[`examples/`](https://github.com/delfanbaum/volksbuch/tree/main/examples). For every
+option, see `volksbuch --help` and `volksbuch preview --help`.
 
 ## Printing a chapbook
 
@@ -76,6 +138,25 @@ When you print, `--cover` says what to do with them:
 - `separate` puts them in a PDF of their own, such as `story-print-cover.pdf`, to
   print on different paper. Wrap that sheet around the others before you staple.
 - `none` leaves them out.
+
+## Images and links
+
+Images are found relative to the document. When you pipe a document in, they are found
+relative to the current directory, or to the one given with `--base-dir`.
+
+Paper can't be clicked, so the address of a link to a website is printed after its
+text, in parentheses. It is left out if the text is already the address. To turn this
+off, add this to your CSS:
+
+```css
+a::after { content: none !important }
+```
+
+## HTMLBook
+
+Any other file is read as [HTMLBook](https://oreillymedia.github.io/HTMLBook/), which is
+HTML with `data-type` attributes that name the parts of a book, such as
+`<section data-type="chapter">`. It is also what you can pipe in without `--from`.
 
 ## AsciiDoc
 
@@ -154,7 +235,11 @@ to those, save the document or one of the `--css` files.
 
 Volksbuch has a default style for prose and poetry. A file given with `--css` is applied on
 top of it, so it only needs to hold what you want to change. To start from
-nothing instead, add `--no-default-css`.
+nothing instead, add `--no-default-css`. You can repeat `--css`, and later files win.
+
+To see what there is to change, read
+[`default.css`](https://github.com/delfanbaum/volksbuch/blob/main/src/volksbuch/styles/default.css).
+The page size always comes from `--size`, so CSS can't change it.
 
 The default style uses [EB Garamond](https://github.com/octaviopardo/EBGaramond12),
 and [Inconsolata](https://github.com/googlefonts/Inconsolata) for code. Both are
@@ -187,8 +272,23 @@ To style stanzas and lines in your own CSS, use
 
 ## Development
 
+Install Pango as above, then:
+
 ```console
+$ git clone https://github.com/delfanbaum/volksbuch
+$ cd volksbuch
+$ uv run volksbuch examples/sampler.md -o sampler.pdf
 $ uv run pytest
 $ uv run ruff check
 $ uv run ruff format
 ```
+
+Pull requests to `main` run the same checks on Linux and macOS. Please report problems
+in the [issues](https://github.com/delfanbaum/volksbuch/issues).
+
+## License
+
+Volksbuch is under the [MIT license](https://github.com/delfanbaum/volksbuch/blob/main/LICENSE).
+The fonts are under the SIL Open Font License, and the texts and pictures in
+`examples/` that come from Project Gutenberg are in the public domain in the US and
+the UK.

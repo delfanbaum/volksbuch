@@ -3,10 +3,12 @@ name = "volksbuch"
 version = "0.1.0"
 description = "A CLI tool for generating chapbooks"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/volksbuch/styles/fonts/*/OFL.txt"]
 authors = [
-    { name = "delfanbaum" }
+    { name = "Danny Elfanbaum" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 dependencies = [
     "asciidocr>=0.5.1,<0.6",
     "markdown-it-py>=4.0.0",
@@ -17,6 +19,10 @@ dependencies = [
     "typer>=0.20.0",
     "weasyprint>=67.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/delfanbaum/volksbuch"
+Issues = "https://github.com/delfanbaum/volksbuch/issues"
 
 [project.scripts]
 volksbuch = "volksbuch:main"
