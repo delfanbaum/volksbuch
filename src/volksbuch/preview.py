@@ -13,9 +13,10 @@ from pathlib import Path
 
 import pypdfium2
 
+from volksbuch.errors import VolksbuchError
 from volksbuch.paper import Paper
-from volksbuch.render import RenderError, render
-from volksbuch.source import SourceError, SourceFormat, read_source
+from volksbuch.render import render
+from volksbuch.source import SourceFormat, read_source
 
 POLL_SECONDS = 0.2
 IMAGE_SCALE = 2.5  # 180 dpi
@@ -65,14 +66,14 @@ class Preview:
                     document.html,
                     self.base_dir,
                     self.css,
-                    self.default_css,
-                    self.make_cover,
-                    self.paper,
+                    default_css=self.default_css,
+                    make_cover=self.make_cover,
+                    paper=self.paper,
                 )
                 with self._pdf_lock:
                     pdf = pypdfium2.PdfDocument(book.pdf())
                 messages = warnings.messages
-            except (SourceError, RenderError, OSError) as error:
+            except (VolksbuchError, OSError) as error:
                 messages = [f"Error: {error}"]
             except Exception as error:  # WeasyPrint can fail on odd CSS
                 messages = [f"Error: {type(error).__name__}: {error}"]

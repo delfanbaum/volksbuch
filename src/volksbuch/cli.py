@@ -8,6 +8,7 @@ from typing import Annotated
 import typer
 
 from volksbuch.covers import CoverPage
+from volksbuch.errors import VolksbuchError
 from volksbuch.impose import (
     MOST_PAGES,
     PAGES_PER_SHEET,
@@ -17,8 +18,10 @@ from volksbuch.impose import (
 )
 from volksbuch.paper import Paper
 from volksbuch.preview import LOGGERS, serve
-from volksbuch.render import Book, RenderError, render
-from volksbuch.source import SourceError, SourceFormat, read_source
+from volksbuch.render import Book, render
+from volksbuch.source import SourceFormat, read_source
+
+PREVIEW_HELP = "To preview a book as you edit it: volksbuch preview --help"
 
 
 class Format(StrEnum):
@@ -80,6 +83,22 @@ BaseDirOption = Annotated[
         file_okay=False,
     ),
 ]
+
+
+def main() -> None:
+    """Run `volksbuch [SOURCE]` or `volksbuch preview SOURCE`.
+
+    The first is not a subcommand, so that piping needs no arguments. A file
+    called "preview" can be given as ./preview.
+    """
+    app = typer.Typer(add_completion=False)
+    args = sys.argv[1:]
+    if args[:1] == ["preview"]:
+        app.command()(preview)
+        app(args[1:], prog_name="volksbuch preview")
+    else:
+        app.command(epilog=PREVIEW_HELP)(build)
+        app(args, prog_name="volksbuch")
 
 
 def _print_version(wanted: bool) -> None:
@@ -177,9 +196,9 @@ def build(
             document.html,
             base_dir,
             css or [],
-            default_css,
-            make_default_cover,
-            paper,
+            default_css=default_css,
+            make_cover=make_default_cover,
+            paper=paper,
         )
         if cover is Cover.SEPARATE and not book.covers:
             _fail(
@@ -196,7 +215,7 @@ def build(
             sys.stdout.buffer.write(pdf)
         else:
             output.write_bytes(pdf)
-    except (SourceError, RenderError, OSError) as error:
+    except (VolksbuchError, OSError) as error:
         _fail(str(error))
 
 
@@ -242,13 +261,12 @@ def preview(
 def _impose_pages(book: Book, flip: Flip, cover: Cover, paper: Paper) -> bytes:
     """Arrange a book for printing, and tell the user how to print it."""
     inline = cover is Cover.INLINE
-    pdf = book.pdf(covers=inline)
     pages = book.page_count(covers=inline)
-    closing = book.closing_pages if inline else 0
 
+    ends_in_cover = inline and book.closing_pages > 0
     sheets = sheet_count(pages)
     total = sheets * PAGES_PER_SHEET
-    where = "before the back cover" if closing else "at the end"
+    where = "before the back cover" if ends_in_cover else "at the end"
     blanks = f", {total - pages} blank {where}" if total > pages else ""
     lines = [
         f"{total} pages{blanks}, on {sheets} sheet{'s' * (sheets != 1)} "
@@ -267,7 +285,7 @@ def _impose_pages(book: Book, flip: Flip, cover: Cover, paper: Paper) -> bytes:
             "fold flat, and its inner pages stick out."
         )
     typer.echo("\n".join(lines), err=True)
-    return impose(pdf, flip, closing)
+    return book.print_pdf(flip, covers=inline)
 
 
 def _write_cover(book: Book, flip: Flip, output: Path) -> None:

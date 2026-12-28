@@ -8,11 +8,12 @@ from pathlib import Path
 
 import asciidocr
 
+from volksbuch.errors import VolksbuchError
 from volksbuch.markdown import convert_markdown
 
 
-class SourceError(Exception):
-    """A problem with the document, to report without a traceback."""
+class SourceError(VolksbuchError):
+    """A problem with reading the document."""
 
 
 class SourceFormat(StrEnum):

@@ -1,23 +1,26 @@
-import sys
+"""Make chapbooks from Markdown, AsciiDoc or HTMLBook.
 
-import typer
+The names here are the public API. The modules they come from may change.
+"""
 
-from volksbuch.cli import build, preview
+from volksbuch.covers import CoverPage
+from volksbuch.errors import VolksbuchError
+from volksbuch.impose import Flip, impose
+from volksbuch.paper import Paper
+from volksbuch.render import Book, RenderError, render
+from volksbuch.source import Source, SourceError, SourceFormat, read_source
 
-PREVIEW_HELP = "To preview a book as you edit it: volksbuch preview --help"
-
-
-def main() -> None:
-    """Run `volksbuch [SOURCE]` or `volksbuch preview SOURCE`.
-
-    The first is not a subcommand, so that piping needs no arguments. A file
-    called "preview" can be given as ./preview.
-    """
-    app = typer.Typer(add_completion=False)
-    args = sys.argv[1:]
-    if args[:1] == ["preview"]:
-        app.command()(preview)
-        app(args[1:], prog_name="volksbuch preview")
-    else:
-        app.command(epilog=PREVIEW_HELP)(build)
-        app(args, prog_name="volksbuch")
+__all__ = [
+    "Book",
+    "CoverPage",
+    "Flip",
+    "Paper",
+    "RenderError",
+    "Source",
+    "SourceError",
+    "SourceFormat",
+    "VolksbuchError",
+    "impose",
+    "read_source",
+    "render",
+]

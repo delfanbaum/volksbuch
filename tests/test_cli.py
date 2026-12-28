@@ -22,7 +22,7 @@ def book(body: str, head: str = "") -> bytes:
 
 
 def run(*args, stdin: bytes = b"", cwd=None) -> subprocess.CompletedProcess:
-    command = [sys.executable, "-c", "import volksbuch; volksbuch.main()"]
+    command = [sys.executable, "-c", "from volksbuch.cli import main; main()"]
     return subprocess.run(
         [*command, *map(str, args)],
         input=stdin,

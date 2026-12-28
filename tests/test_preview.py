@@ -31,7 +31,7 @@ def make_preview(source, css, paper=Paper.LETTER):
 @contextmanager
 def events(source, css):
     """Run the preview, and yield its URL and the states it sends."""
-    command = [sys.executable, "-c", "import volksbuch; volksbuch.main()"]
+    command = [sys.executable, "-c", "from volksbuch.cli import main; main()"]
     options = ["--css", css, "--port", "0", "--no-open"]
     process = subprocess.Popen(
         [*command, "preview", source, *options],

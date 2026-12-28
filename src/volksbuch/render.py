@@ -2,10 +2,13 @@
 
 import os
 import sys
+from collections.abc import Sequence
 from functools import cache
 from pathlib import Path
 
 from volksbuch.covers import CoverPage, make_front_cover, take_covers
+from volksbuch.errors import VolksbuchError
+from volksbuch.impose import Flip, impose
 from volksbuch.links import mark_links
 from volksbuch.paper import Paper
 from volksbuch.verse import mark_up_verse
@@ -18,8 +21,8 @@ WeasyPrint could not load Pango, the text layout library it needs.
   Other systems:  https://doc.courtbouillon.org/weasyprint/stable/first_steps.html"""
 
 
-class RenderError(Exception):
-    """A problem to report to the user without a traceback."""
+class RenderError(VolksbuchError):
+    """A problem with laying out the document."""
 
 
 class Book:
@@ -64,6 +67,15 @@ class Book:
             ]
         return self._body.copy(pages).write_pdf()
 
+    def print_pdf(self, flip: Flip = Flip.LONG, covers: bool = True) -> bytes:
+        """Return the pages arranged to print two-sided, fold and staple.
+
+        `flip` is the edge that the printer flips on. Any blank pages needed to
+        fill the last sheet go before the back cover.
+        """
+        closing = self.closing_pages if covers else 0
+        return impose(self.pdf(covers), flip, closing)
+
     def cover_pdf(self) -> bytes:
         """Return the four pages of the cover alone, in reading order."""
         pages = [self._cover(cover) for cover in CoverPage]
@@ -81,7 +93,8 @@ class Book:
 def render(
     html: str,
     base_dir: Path,
-    stylesheets: list[Path],
+    stylesheets: Sequence[Path] = (),
+    *,
     default_css: bool = True,
     make_cover: bool = False,
     paper: Paper = Paper.LETTER,
@@ -100,7 +113,7 @@ def render(
     fonts = FontConfiguration()
     css = [
         weasyprint.CSS(filename=path, font_config=fonts)
-        for path in paper.default_styles * default_css + stylesheets
+        for path in (*paper.default_styles * default_css, *stylesheets)
     ]
     # Last, so that the page always fits the paper
     page_size = weasyprint.CSS(
