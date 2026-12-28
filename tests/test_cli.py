@@ -1,6 +1,7 @@
 import io
 import subprocess
 import sys
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -43,6 +44,13 @@ def texts(pdf: bytes) -> list[str]:
 def sizes(pdf: bytes) -> set[tuple[int, int]]:
     boxes = [page.mediabox for page in read(pdf).pages]
     return {(round(box.width), round(box.height)) for box in boxes}
+
+
+def test_version():
+    result = run("--version")
+    assert result.returncode == 0
+    assert result.stdout.decode().strip() == f"volksbuch {version('volksbuch')}"
+    assert result.stderr == b""
 
 
 def test_pipes_the_example_book():

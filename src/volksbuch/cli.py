@@ -1,6 +1,7 @@
 import logging
 import sys
 from enum import StrEnum
+from importlib.metadata import version as installed_version
 from pathlib import Path
 from typing import Annotated
 
@@ -81,6 +82,12 @@ BaseDirOption = Annotated[
 ]
 
 
+def _print_version(wanted: bool) -> None:
+    if wanted:
+        typer.echo(f"volksbuch {installed_version('volksbuch')}")
+        raise typer.Exit()
+
+
 def build(
     source: Annotated[
         Path | None,
@@ -126,6 +133,15 @@ def build(
     make_default_cover: MakeCoverOption = False,
     paper: PaperOption = Paper.LETTER,
     base_dir: BaseDirOption = None,
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            help="Show the version and exit.",
+            callback=_print_version,
+            is_eager=True,
+        ),
+    ] = False,
 ) -> None:
     """Turn an HTMLBook, AsciiDoc or Markdown document into a chapbook."""
     _log_warnings()
