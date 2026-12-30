@@ -14,6 +14,9 @@ According to [wikipedia](https://en.wikipedia.org/wiki/Chapbook):
 >
 >Chapbooks correspond to Portuguese Cordel literature, and to French bibliothèque bleue 'blue library' literature, because they were often wrapped in cheap blue paper that was usually reserved as a wrapping for sugar. Chapbooks are called Volksbuch 'people's book' in German, and as pliegos sueltos 'loose sheets' in Spanish, with the latter name referring to their method of assembly. Lubok books are the Russian equivalent.
 
+Found a problem, or have an idea? Please
+[open an issue](https://github.com/delfanbaum/volksbuch/issues).
+
 ## Installation
 
 You need Python 3.11 or later, [uv](https://docs.astral.sh/uv/getting-started/installation/),
