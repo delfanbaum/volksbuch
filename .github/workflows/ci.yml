@@ -22,6 +22,13 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv build
+      # PyPI will require pax; GNU tar headers have "ustar" and two spaces
+      - name: Check that the sdist has no GNU tar headers
+        run: |
+          if gunzip -c dist/*.tar.gz | grep -a 'ustar  ' > /dev/null; then
+            echo "::error::The sdist has GNU tar headers, not pax"
+            exit 1
+          fi
 
   test:
     name: test (${{ matrix.os }}, Python ${{ matrix.python }})
