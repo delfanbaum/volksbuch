@@ -31,7 +31,7 @@ and Pango, which lays out the text.
 2. Install Volksbuch:
 
    ```console
-   $ uv tool install git+https://github.com/delfanbaum/volksbuch
+   $ uv tool install volksbuch
    ```
 
 3. Check that it works: `volksbuch --help`
@@ -272,6 +272,28 @@ CSS:
 
 To style stanzas and lines in your own CSS, use
 `[data-type="stanza"]` and `[data-type="line"]`, which Volksbuch adds for you.
+
+## Using it as a library
+
+Add it to your project with `uv add volksbuch`. You need Pango for this too.
+
+```python
+from pathlib import Path
+
+import volksbuch
+
+path = Path("weather.md")
+source = volksbuch.read_source(
+    path.read_bytes(), volksbuch.SourceFormat.of(path), path.parent
+)
+book = volksbuch.render(source.html, path.parent, make_cover=True)
+
+Path("weather.pdf").write_bytes(book.pdf())
+Path("weather-print.pdf").write_bytes(book.print_pdf())
+```
+
+`render` also takes your own stylesheets and a `paper` size. Problems with a document
+are raised as `volksbuch.VolksbuchError`.
 
 ## Development
 
