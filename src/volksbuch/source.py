@@ -67,20 +67,13 @@ def _read_asciidoc(text: str, base_dir: Path) -> Source:
     attributes = tree.get("attributes", {})
     header = tree.get("header", {})
     authors = [author["fullname"] for author in header.get("authors", [])]
-    body = _contents(html, "body")
-    # From 0.6, asciidocr names the chapters and makes the title itself
-    is_complete = "<body data-type=" in html
-    if is_complete:
-        body = _join_authors(body, authors)
     return Source(
         _build(
-            body,
+            _join_authors(_contents(html, "body"), authors),
             title=_contents(html, "title"),
             authors=authors,
             language=attributes.get("lang"),
             is_book=document.doctype == "book",
-            show_title="notitle" not in attributes,
-            is_complete=is_complete,
         ),
         list(document.included_files),
     )
@@ -97,19 +90,29 @@ def _read_markdown(text: str) -> Source:
         raise SourceError(f'The doctype is "{doctype}", not article or book.')
 
     authors = metadata.get("author") or []
+    if not isinstance(authors, list):
+        authors = [authors]
+    authors = [str(author) for author in authors]
+    is_book = doctype == "book"
+    body = _name_chapters(document.body) if is_book else document.body
+
+    # Without a subtitle, it is what follows the last colon and space in the
+    # title, as in Asciidoctor
+    title = full_title = document.title
+    subtitle = escape(str(metadata.get("subtitle") or ""), quote=False)
+    if subtitle:
+        full_title = f"{title}: {subtitle}"
+    elif ": " in title:
+        title, _, subtitle = title.rpartition(": ")
+    if title:
+        body = _title(title, subtitle, authors, is_book) + body
     return Source(
         _build(
-            document.body,
-            title=document.title,
-            subtitle=escape(str(metadata.get("subtitle") or ""), quote=False),
-            authors=[
-                str(author)
-                for author in (
-                    authors if isinstance(authors, list) else [authors]
-                )
-            ],
+            body,
+            title=full_title,
+            authors=authors,
             language=metadata.get("lang"),
-            is_book=doctype == "book",
+            is_book=is_book,
         )
     )
 
@@ -118,29 +121,12 @@ def _build(
     body: str,
     *,
     title: str,
-    subtitle: str = "",
     authors: list[str],
     language: str | None,
     is_book: bool,
-    show_title: bool = True,
-    is_complete: bool = False,
 ) -> str:
-    """Make an HTMLBook document. The body and titles are already HTML.
-
-    If the body is complete, it has its title, and its chapters are named.
-
-    Without a subtitle, it is what follows the last colon and space in the
-    title, as in Asciidoctor.
-    """
-    full_title = f"{title}: {subtitle}" if subtitle else title
-    if not subtitle and ": " in title:
-        title, _, subtitle = title.rpartition(": ")
-    if not is_complete:
-        if is_book:
-            body = _name_chapters(body)
-        if title and show_title:
-            body = _title(title, subtitle, authors, is_book) + body
-    plain_title = re.sub(r"<[^>]*>", "", full_title)
+    """Make an HTMLBook document. The body and title are already HTML."""
+    plain_title = re.sub(r"<[^>]*>", "", title)
     author = escape(_list_names(authors))
     return (
         f'<!DOCTYPE html>\n<html lang="{escape(str(language or "en"))}">\n'
